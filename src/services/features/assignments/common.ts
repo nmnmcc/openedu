@@ -6,7 +6,7 @@ import { Context, Effect, FileSystem, Layer, Schema } from "effect";
 import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
 
 import { AppContext } from "../../context/index.js";
-import { EducoderApi } from "../../educoder-api/index.js";
+import { EducoderApi } from "../../providers/educoder/index.js";
 import { type EducoderApiError, type EducoderApiResponse, type FeatureWorkflow } from "../shared.js";
 import {
   AssignmentInputError,

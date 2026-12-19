@@ -2,7 +2,7 @@ import { Cause, Context, Data, Effect, Layer, Optic, Ref, Schema } from "effect"
 import { Cookies, HttpClient, type HttpClientError, HttpClientRequest, type HttpClientResponse } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
-import { AppConfig, type AppConfigState } from "../config/index.js";
+import { AppConfig, type AppConfigState } from "../../config/index.js";
 import { makeEducoderHeaders } from "./headers.js";
 import { Interfaces } from "./interfaces/index.js";
 
@@ -30,7 +30,7 @@ export class EducoderApiSchemaError extends Data.TaggedError("EducoderApiSchemaE
 
 const $account = Optic.id<AppConfigState>().key("account");
 const LastEducoderResponse = Context.Reference<HttpClientResponse.HttpClientResponse | undefined>(
-  "openedu/services/educoder-api/LastEducoderResponse",
+  "openedu/services/providers/educoder/LastEducoderResponse",
   { defaultValue: () => undefined },
 );
 
@@ -113,7 +113,7 @@ const transformSchemaError = <A, E, R>(
     });
   });
 
-export class EducoderApi extends Context.Service<EducoderApi>()("openedu/services/educoder-api/EducoderApi", {
+export class EducoderApi extends Context.Service<EducoderApi>()("openedu/services/providers/educoder/EducoderApi", {
   make: ({ url: baseUrl, account, config }: EducoderApiConfig) =>
     Effect.gen(function* () {
       const appConfig = yield* AppConfig;

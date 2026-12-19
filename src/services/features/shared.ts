@@ -4,8 +4,8 @@ import type { HttpClientError } from "effect/http";
 import type { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import type { AppConfigError, Provider } from "../config/index.js";
-import type { EducoderApiSchemaError } from "../educoder-api/index.js";
-import type { Interfaces } from "../educoder-api/interfaces/index.js";
+import type { EducoderApiSchemaError } from "../providers/educoder/index.js";
+import type { Interfaces } from "../providers/educoder/interfaces/index.js";
 
 export class UnsupportedProviderError extends Data.TaggedError("UnsupportedProviderError")<{
   readonly provider: Provider;

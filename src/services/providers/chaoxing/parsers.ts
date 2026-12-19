@@ -56,6 +56,20 @@ export interface ChaoxingMaterialItem {
   readonly downloadUrl: string | null;
 }
 
+export interface ChaoxingChapterItem {
+  readonly knowledgeId: string;
+  readonly title: string;
+  readonly unfinishedJobs: number;
+}
+
+export interface ChaoxingChapterTask {
+  readonly type: string;
+  readonly name: string;
+  readonly job: boolean;
+  readonly passed: boolean;
+  readonly objectId: string | null;
+}
+
 const decodeHtmlEntities = (input: string): string =>
   input
     .replaceAll("&amp;", "&")
@@ -256,4 +270,82 @@ export const parseChaoxingMaterials = (html: string): ReadonlyArray<ChaoxingMate
   }
 
   return items;
+};
+
+export const parseChaoxingChapters = (html: string): ReadonlyArray<ChaoxingChapterItem> => {
+  const items: Array<ChaoxingChapterItem> = [];
+  const seen = new Set<string>();
+  const pattern = /id="cur(\d+)"[^>]*title="([^"]*)"([\s\S]*?)(?=id="cur\d+"|<\/div>\s*<\/div>\s*<\/div>)/gi;
+
+  for (const match of html.matchAll(pattern)) {
+    const knowledgeId = match[1] ?? "";
+    const title = decodeHtmlEntities(match[2] ?? "").trim();
+    const tail = match[3] ?? "";
+
+    if (knowledgeId.length === 0 || seen.has(knowledgeId)) {
+      continue;
+    }
+
+    seen.add(knowledgeId);
+    const unfinishedMatch = tail.match(/catalog_points_yi[^>]*>(\d+)<\/span>/i);
+    const unfinishedJobs = unfinishedMatch === null ? 0 : Number(unfinishedMatch[1] ?? 0);
+
+    items.push({ knowledgeId, title, unfinishedJobs });
+  }
+
+  return items;
+};
+
+export const parseChaoxingChapterCards = (html: string): ReadonlyArray<ChaoxingChapterTask> => {
+  const match = html.match(/mArg\s*=\s*(\{[\s\S]*?\});/);
+  if (match === null) {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(match[1] ?? "{}");
+    if (typeof parsed !== "object" || parsed === null || !("attachments" in parsed)) {
+      return [];
+    }
+
+    const attachments = (parsed as { readonly attachments?: unknown }).attachments;
+    if (!Array.isArray(attachments)) {
+      return [];
+    }
+
+    const tasks: Array<ChaoxingChapterTask> = [];
+    for (const raw of attachments) {
+      if (typeof raw !== "object" || raw === null) {
+        continue;
+      }
+
+      const item = raw as {
+        readonly type?: unknown;
+        readonly job?: unknown;
+        readonly isPassed?: unknown;
+        readonly objectId?: unknown;
+        readonly property?: { readonly name?: unknown; readonly objectid?: unknown } | undefined;
+      };
+      const name = typeof item.property?.name === "string" ? item.property.name : "";
+      const type = typeof item.type === "string" ? item.type : "unknown";
+      const objectId =
+        typeof item.objectId === "string"
+          ? item.objectId
+          : typeof item.property?.objectid === "string"
+            ? item.property.objectid
+            : null;
+
+      tasks.push({
+        type,
+        name,
+        job: item.job === true,
+        passed: item.isPassed === true,
+        objectId,
+      });
+    }
+
+    return tasks;
+  } catch {
+    return [];
+  }
 };

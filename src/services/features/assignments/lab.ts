@@ -3,7 +3,7 @@ import { init as initMarkdownRenderer, parseMeta, renderToAnsi, renderToText } f
 import Mustache from "mustache";
 
 import { AppContext } from "../../context/index.js";
-import { EducoderApi } from "../../educoder-api/index.js";
+import { EducoderApi } from "../../providers/educoder/index.js";
 import { type EducoderApiError, type EducoderApiResponse, type FeatureWorkflow } from "../shared.js";
 import {
   AssignmentInputError,

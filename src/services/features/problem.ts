@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import { Context, Data, Effect, Layer, Schedule } from "effect";
 
 import { AppContext } from "../context/index.js";
-import { EducoderApi } from "../educoder-api/index.js";
+import { EducoderApi } from "../providers/educoder/index.js";
 import { type EducoderApiError, type EducoderApiResponse, type FeatureWorkflow } from "./shared.js";
 
 export const PracticeFilterChoices = ["public", "mine", "all"] as const;

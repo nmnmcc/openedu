@@ -1,7 +1,9 @@
 import { Console, Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
+import { AppContext } from "../services/context/index.js";
 import { AccountFeature, DefaultAccountName } from "../services/features/account.js";
+import { ChaoxingFeature } from "../services/features/chaoxing.js";
 import { record, renderFields, renderListedCount, renderTable } from "./shared/output.js";
 
 const renderAccounts = (view: unknown) => {
@@ -115,16 +117,74 @@ const Remove = Command.make(
   Command.withAlias("R"),
 );
 
+const Whoami = Command.make(
+  "whoami",
+  {
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print authenticated user profile as JSON."),
+      Flag.withDefault(false),
+    ),
+  },
+  Effect.fn("account.whoami")(function* (input) {
+    const ctx = yield* AppContext;
+    if (ctx.provider === "chaoxing") {
+      const chaoxing = yield* ChaoxingFeature;
+      const result = yield* chaoxing.getUser;
+
+      if (input.json) {
+        return yield* Console.log(JSON.stringify(result.raw, null, 2));
+      }
+
+      const view = result.view;
+      return yield* Console.log(
+        [
+          "USER",
+          renderFields([
+            ["Provider", ctx.provider],
+            ["UID", view.uid],
+            ["Username", view.uname],
+            ["Name", view.name],
+            ["School", view.schoolname ?? "-"],
+            ["FID", view.fid],
+          ]),
+        ].join("\n"),
+      );
+    }
+
+    const user = yield* ctx.user;
+    if (input.json) {
+      return yield* Console.log(JSON.stringify(user, null, 2));
+    }
+
+    yield* Console.log(
+      [
+        "USER",
+        renderFields([
+          ["Provider", ctx.provider],
+          ["Login", user.login],
+          ["Username", user.username],
+          ["User ID", user.user_id],
+          ["Name", user.real_name],
+        ]),
+      ].join("\n"),
+    );
+  }),
+).pipe(
+  Command.withDescription("Show the authenticated user profile for the selected account."),
+  Command.withAlias("w"),
+);
+
 export const Accounts = Command.make("accounts").pipe(
-  Command.withDescription("Add, list, and remove local Educoder and Chaoxing accounts."),
+  Command.withDescription("Add, list, inspect, and remove local Educoder and Chaoxing accounts."),
   Command.withExamples([
     { command: "openedu accounts list", description: "List saved accounts" },
+    { command: "openedu accounts whoami", description: "Show the current authenticated user" },
     {
-      command: 'openedu accounts add --username "$EDUCODER_USERNAME" --password "$EDUCODER_PASSWORD" default',
+      command: 'openedu accounts add --username "$USERNAME" --password "$PASSWORD" default',
       description: "Log in and save cookies for the default account",
     },
     { command: "openedu accounts remove old-account", description: "Delete a saved account" },
   ]),
   Command.withAlias("u"),
-  Command.withSubcommands([List, Add, Remove]),
+  Command.withSubcommands([List, Add, Remove, Whoami]),
 );

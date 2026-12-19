@@ -3,10 +3,10 @@ import { createCipheriv } from "node:crypto";
 import { Context, Data, Effect, Layer, Optic } from "effect";
 import { Cookies, HttpClient } from "effect/http";
 
-import { ChaoxingApi, type ChaoxingApiError } from "../chaoxing-api/index.js";
 import { AppConfig, type AppConfigSchema, type Provider } from "../config/index.js";
 import { AppContext } from "../context/index.js";
-import { EducoderApi } from "../educoder-api/index.js";
+import { ChaoxingApi, type ChaoxingApiError } from "../providers/chaoxing/index.js";
+import { EducoderApi } from "../providers/educoder/index.js";
 import { type EducoderApiError, type FeatureResult, type FeatureWorkflow } from "./shared.js";
 
 const PasswordKey = "5183666c72eec9e4" as const;

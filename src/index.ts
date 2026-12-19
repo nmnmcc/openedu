@@ -11,16 +11,19 @@ import { ProxyAgent } from "proxy-agent";
 
 import meta from "../package.json" with { type: "json" };
 import { Accounts } from "./commands/accounts.js";
+import { Activities } from "./commands/activities.js";
 import { Assignments } from "./commands/assignments/index.js";
 import { Chaoxing } from "./commands/chaoxing.js";
+import { Chapters } from "./commands/chapters.js";
 import { Courses } from "./commands/courses.js";
 import { Exams } from "./commands/exams.js";
+import { Materials } from "./commands/materials.js";
+import { Notices } from "./commands/notices.js";
 import { Problems } from "./commands/problems.js";
-import { ChaoxingApi, DefaultChaoxingUrl } from "./services/chaoxing-api/index.js";
 import { AppConfig, type Provider } from "./services/config/index.js";
 import { AppContext } from "./services/context/index.js";
-import { EducoderApi } from "./services/educoder-api/index.js";
 import { FeatureLayer } from "./services/features/index.js";
+import { ChaoxingApi, DefaultChaoxingUrl, EducoderApi } from "./services/providers/index.js";
 
 const DefaultEducoderUrl = "https://data.educoder.net" as const;
 const ProviderChoices = ["educoder", "chaoxing"] as const;
@@ -59,7 +62,18 @@ const OpenEdu = Command.make("openedu").pipe(
       Flag.withDefault(false),
     ),
   }),
-  Command.withSubcommands([Accounts, Courses, Assignments, Exams, Problems, Chaoxing]),
+  Command.withSubcommands([
+    Accounts,
+    Courses,
+    Assignments,
+    Exams,
+    Notices,
+    Materials,
+    Activities,
+    Chapters,
+    Problems,
+    Chaoxing,
+  ]),
   Command.provide(({ provider: providerFlag, url, account, config: configDir, otel }) =>
     Layer.unwrap(
       Effect.gen(function* () {

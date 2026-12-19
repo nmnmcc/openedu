@@ -1,22 +1,32 @@
 import { Context, Data, Effect, Layer } from "effect";
 
-import { ChaoxingApi, type ChaoxingApiError, type ChaoxingCourseRef } from "../chaoxing-api/index.js";
+import { ChaoxingApi, type ChaoxingApiError, type ChaoxingCourseRef } from "../providers/chaoxing/index.js";
 import type {
   ChaoxingActivityListResponse,
+  ChaoxingAiEvaluateResponse,
+  ChaoxingAnanasStatus,
   ChaoxingBackClazzResponse,
+  ChaoxingNoticeListResponse,
   ChaoxingUserInfoResponse,
-} from "../chaoxing-api/interfaces/index.js";
+} from "../providers/chaoxing/interfaces/index.js";
 import type {
+  ChaoxingChapterItem,
+  ChaoxingChapterTask,
   ChaoxingExamItem,
   ChaoxingMaterialItem,
   ChaoxingWorkItem,
   ChaoxingWorkTask,
-} from "../chaoxing-api/parsers.js";
+} from "../providers/chaoxing/parsers.js";
 import type { FeatureResult, FeatureWorkflow } from "./shared.js";
 
 export class ChaoxingCourseNotFoundError extends Data.TaggedError("ChaoxingCourseNotFoundError")<{
   readonly courseId: string;
   readonly clazzId?: string | undefined;
+  readonly message: string;
+}> {}
+
+export class ChaoxingActivityNotFoundError extends Data.TaggedError("ChaoxingActivityNotFoundError")<{
+  readonly activityId: string;
   readonly message: string;
 }> {}
 
@@ -49,6 +59,24 @@ export interface ChaoxingWorkTaskInput {
   readonly url: string;
 }
 
+export interface ChaoxingNoticesInput {
+  readonly page?: number | undefined;
+  readonly size?: number | undefined;
+  readonly type?: number | undefined;
+}
+
+export interface ChaoxingDownloadMaterialInput {
+  readonly objectId: string;
+}
+
+export interface ChaoxingActivityInfoInput extends ChaoxingCourseInput {
+  readonly activityId: string;
+}
+
+export interface ChaoxingChapterTasksInput extends ChaoxingCourseInput {
+  readonly knowledgeId: string;
+}
+
 export type ChaoxingFeatureShape = {
   readonly getUser: Effect.Effect<
     FeatureResult<ChaoxingUserInfoResponse, ChaoxingUserInfoResponse["msg"]>,
@@ -57,6 +85,12 @@ export type ChaoxingFeatureShape = {
   readonly listCourses: Effect.Effect<
     FeatureResult<ChaoxingBackClazzResponse, ChaoxingCourseListView>,
     ChaoxingApiError
+  >;
+  readonly getCourseInfo: FeatureWorkflow<
+    ChaoxingCourseInput,
+    ChaoxingCourseSummary,
+    ChaoxingCourseSummary,
+    ChaoxingApiError | ChaoxingCourseNotFoundError
   >;
   readonly listWorks: FeatureWorkflow<
     ChaoxingCourseInput,
@@ -77,12 +111,46 @@ export type ChaoxingFeatureShape = {
     { readonly course: ChaoxingCourseRef; readonly materials: ReadonlyArray<ChaoxingMaterialItem> },
     ChaoxingApiError | ChaoxingCourseNotFoundError
   >;
+  readonly downloadMaterial: FeatureWorkflow<
+    ChaoxingDownloadMaterialInput,
+    ChaoxingAnanasStatus,
+    { readonly status: ChaoxingAnanasStatus; readonly bytes: Uint8Array },
+    ChaoxingApiError
+  >;
   readonly listActivities: FeatureWorkflow<
     ChaoxingCourseInput,
     ChaoxingActivityListResponse,
     {
       readonly course: ChaoxingCourseRef;
       readonly activities: ChaoxingActivityListResponse["data"]["activeList"];
+    },
+    ChaoxingApiError | ChaoxingCourseNotFoundError
+  >;
+  readonly getActivityInfo: FeatureWorkflow<
+    ChaoxingActivityInfoInput,
+    ChaoxingAiEvaluateResponse,
+    ChaoxingAiEvaluateResponse["data"],
+    ChaoxingApiError | ChaoxingCourseNotFoundError | ChaoxingActivityNotFoundError
+  >;
+  readonly listNotices: FeatureWorkflow<
+    ChaoxingNoticesInput,
+    ChaoxingNoticeListResponse,
+    ChaoxingNoticeListResponse["notices"]["list"],
+    ChaoxingApiError
+  >;
+  readonly listChapters: FeatureWorkflow<
+    ChaoxingCourseInput,
+    ReadonlyArray<ChaoxingChapterItem>,
+    { readonly course: ChaoxingCourseRef; readonly chapters: ReadonlyArray<ChaoxingChapterItem> },
+    ChaoxingApiError | ChaoxingCourseNotFoundError
+  >;
+  readonly listChapterTasks: FeatureWorkflow<
+    ChaoxingChapterTasksInput,
+    ReadonlyArray<ChaoxingChapterTask>,
+    {
+      readonly course: ChaoxingCourseRef;
+      readonly knowledgeId: string;
+      readonly tasks: ReadonlyArray<ChaoxingChapterTask>;
     },
     ChaoxingApiError | ChaoxingCourseNotFoundError
   >;
@@ -110,6 +178,23 @@ const extractCourses = (
       },
     ];
   });
+
+const extractStuUrlFromActivityContent = (content: string | null | undefined): string | null => {
+  if (content === null || content === undefined || content.length === 0) {
+    return null;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(content);
+    if (typeof parsed === "object" && parsed !== null && "stuUrl" in parsed) {
+      const stuUrl = (parsed as { readonly stuUrl?: unknown }).stuUrl;
+      return typeof stuUrl === "string" && stuUrl.length > 0 ? stuUrl : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
 
 export class ChaoxingFeature extends Context.Service<ChaoxingFeature, ChaoxingFeatureShape>()(
   "openedu/services/features/ChaoxingFeature",
@@ -194,6 +279,28 @@ export class ChaoxingFeature extends Context.Service<ChaoxingFeature, ChaoxingFe
         };
       }).pipe(Effect.withSpan("features.chaoxing.listCourses"));
 
+      const getCourseInfo: ChaoxingFeatureShape["getCourseInfo"] = Effect.fn("features.chaoxing.getCourseInfo")(
+        function* (input) {
+          const list = yield* listCourses;
+          const candidates = list.view.courses.filter((course) => course.courseId === input.courseId);
+          const matched =
+            input.clazzId === undefined ? candidates[0] : candidates.find((course) => course.clazzId === input.clazzId);
+
+          if (matched === undefined) {
+            return yield* new ChaoxingCourseNotFoundError({
+              courseId: input.courseId,
+              clazzId: input.clazzId,
+              message: `Chaoxing course "${input.courseId}" was not found.`,
+            });
+          }
+
+          return {
+            raw: matched,
+            view: matched,
+          };
+        },
+      );
+
       const listWorks: ChaoxingFeatureShape["listWorks"] = Effect.fn("features.chaoxing.listWorks")(function* (input) {
         const course = yield* resolveCourseRef(input);
         const tokens = yield* api.resolveCourseTokens(course);
@@ -240,6 +347,18 @@ export class ChaoxingFeature extends Context.Service<ChaoxingFeature, ChaoxingFe
         },
       );
 
+      const downloadMaterial: ChaoxingFeatureShape["downloadMaterial"] = Effect.fn(
+        "features.chaoxing.downloadMaterial",
+      )(function* (input) {
+        const status = yield* api.getMaterialStatus(input.objectId);
+        const bytes = yield* api.downloadBinary(status.download);
+
+        return {
+          raw: status,
+          view: { status, bytes },
+        };
+      });
+
       const listActivities: ChaoxingFeatureShape["listActivities"] = Effect.fn("features.chaoxing.listActivities")(
         function* (input) {
           const course = yield* resolveCourseRef(input);
@@ -260,14 +379,89 @@ export class ChaoxingFeature extends Context.Service<ChaoxingFeature, ChaoxingFe
         },
       );
 
+      const getActivityInfo: ChaoxingFeatureShape["getActivityInfo"] = Effect.fn("features.chaoxing.getActivityInfo")(
+        function* (input) {
+          const list = yield* listActivities(input);
+          const matched = list.view.activities.find((item) => String(item.id) === input.activityId);
+
+          if (matched === undefined) {
+            return yield* new ChaoxingActivityNotFoundError({
+              activityId: input.activityId,
+              message: `Chaoxing activity "${input.activityId}" was not found in course "${input.courseId}".`,
+            });
+          }
+
+          const stuUrl = extractStuUrlFromActivityContent(matched.content);
+          if (stuUrl === null) {
+            return yield* new ChaoxingActivityNotFoundError({
+              activityId: input.activityId,
+              message: `Activity "${input.activityId}" does not expose an AI-evaluate detail URL.`,
+            });
+          }
+
+          const raw = yield* api.getAiEvaluateTask({
+            courseId: list.view.course.courseId,
+            clazzId: list.view.course.clazzId,
+            cpi: list.view.course.cpi,
+            stuUrl,
+          });
+
+          return {
+            raw,
+            view: raw.data,
+          };
+        },
+      );
+
+      const listNotices: ChaoxingFeatureShape["listNotices"] = Effect.fn("features.chaoxing.listNotices")(
+        function* (input) {
+          const raw = yield* api.listNotices(input);
+
+          return {
+            raw,
+            view: raw.notices.list,
+          };
+        },
+      );
+
+      const listChapters: ChaoxingFeatureShape["listChapters"] = Effect.fn("features.chaoxing.listChapters")(
+        function* (input) {
+          const course = yield* resolveCourseRef(input);
+          const chapters = yield* api.listChapters(course);
+
+          return {
+            raw: chapters,
+            view: { course, chapters },
+          };
+        },
+      );
+
+      const listChapterTasks: ChaoxingFeatureShape["listChapterTasks"] = Effect.fn(
+        "features.chaoxing.listChapterTasks",
+      )(function* (input) {
+        const course = yield* resolveCourseRef(input);
+        const tasks = yield* api.listChapterTasks({ course, knowledgeId: input.knowledgeId });
+
+        return {
+          raw: tasks,
+          view: { course, knowledgeId: input.knowledgeId, tasks },
+        };
+      });
+
       return ChaoxingFeature.of({
         getUser,
         listCourses,
+        getCourseInfo,
         listWorks,
         getWorkTask,
         listExams,
         listMaterials,
+        downloadMaterial,
         listActivities,
+        getActivityInfo,
+        listNotices,
+        listChapters,
+        listChapterTasks,
       });
     }),
   );

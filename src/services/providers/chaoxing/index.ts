@@ -1,21 +1,28 @@
 import { Context, Data, Effect, Layer, Optic, Ref, Schema } from "effect";
 import { Cookies, HttpClient, type HttpClientError, HttpClientRequest } from "effect/http";
 
-import { AppConfig, type AppConfigError, type AppConfigState } from "../config/index.js";
+import { AppConfig, type AppConfigError, type AppConfigState } from "../../config/index.js";
 import { encryptChaoxing } from "./crypto.js";
 import {
   ChaoxingActivityListResponse,
+  ChaoxingAiEvaluateResponse,
+  ChaoxingAnanasStatus,
   ChaoxingBackClazzResponse,
   ChaoxingLoginResponse,
+  ChaoxingNoticeListResponse,
   ChaoxingUserInfoResponse,
   ChaoxingWorkTestPendingResponse,
 } from "./interfaces/index.js";
 import {
+  type ChaoxingChapterItem,
+  type ChaoxingChapterTask,
   type ChaoxingCourseTokens,
   type ChaoxingExamItem,
   type ChaoxingMaterialItem,
   type ChaoxingWorkItem,
   type ChaoxingWorkTask,
+  parseChaoxingChapterCards,
+  parseChaoxingChapters,
   parseChaoxingCourseTokens,
   parseChaoxingExamList,
   parseChaoxingMaterials,
@@ -34,6 +41,11 @@ const ChaoxingWorkListUrl = "https://mooc1.chaoxing.com/mooc2/work/list" as cons
 const ChaoxingExamListUrl = "https://mooc1.chaoxing.com/exam-ans/mooc2/exam/exam-list" as const;
 const ChaoxingMaterialsUrl = "https://mooc2-ans.chaoxing.com/mooc2-ans/coursedata/stu-datalist" as const;
 const ChaoxingActiveListUrl = "https://mobilelearn.chaoxing.com/v2/apis/active/student/activelist" as const;
+const ChaoxingNoticesUrl = "https://notice.chaoxing.com/pc/notice/getNoticeList" as const;
+const ChaoxingAnanasStatusUrl = "https://mooc1.chaoxing.com/ananas/status" as const;
+const ChaoxingChaptersUrl = "https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/studentcourse" as const;
+const ChaoxingChapterCardsUrl = "https://mooc1.chaoxing.com/mooc-ans/knowledge/cards" as const;
+const ChaoxingAiEvalLoadUrl = "https://mooc2-ans.chaoxing.com/mooc2-ans/ai-evaluate/v2/answer/load-data" as const;
 
 const $account = Optic.id<AppConfigState>().key("account");
 
@@ -98,6 +110,26 @@ export type ChaoxingApiShape = {
     readonly courseId: string;
     readonly clazzId: string;
   }) => Effect.Effect<ChaoxingActivityListResponse, ChaoxingApiError>;
+  readonly getAiEvaluateTask: (input: {
+    readonly courseId: string;
+    readonly clazzId: string;
+    readonly cpi: string;
+    readonly stuUrl: string;
+  }) => Effect.Effect<ChaoxingAiEvaluateResponse, ChaoxingApiError>;
+  readonly listNotices: (input?: {
+    readonly page?: number | undefined;
+    readonly size?: number | undefined;
+    readonly type?: number | undefined;
+  }) => Effect.Effect<ChaoxingNoticeListResponse, ChaoxingApiError>;
+  readonly getMaterialStatus: (objectId: string) => Effect.Effect<ChaoxingAnanasStatus, ChaoxingApiError>;
+  readonly downloadBinary: (url: string) => Effect.Effect<Uint8Array, ChaoxingApiError>;
+  readonly listChapters: (
+    course: ChaoxingCourseRef,
+  ) => Effect.Effect<ReadonlyArray<ChaoxingChapterItem>, ChaoxingApiError>;
+  readonly listChapterTasks: (input: {
+    readonly course: ChaoxingCourseRef;
+    readonly knowledgeId: string;
+  }) => Effect.Effect<ReadonlyArray<ChaoxingChapterTask>, ChaoxingApiError>;
 };
 
 const replaceAccountCookies = (state: AppConfigState, account: string, cookies: Cookies.Cookies): AppConfigState => {
@@ -159,7 +191,7 @@ const decodeJsonText = <S extends Schema.Top & { readonly DecodingServices: neve
   );
 
 export class ChaoxingApi extends Context.Service<ChaoxingApi, ChaoxingApiShape>()(
-  "openedu/services/chaoxing-api/ChaoxingApi",
+  "openedu/services/providers/chaoxing/ChaoxingApi",
   {
     make: ({ url: baseUrl, account, config }: ChaoxingApiConfig) =>
       Effect.gen(function* () {
@@ -188,7 +220,10 @@ export class ChaoxingApi extends Context.Service<ChaoxingApi, ChaoxingApiShape>(
         ) {
           const stored = yield* Ref.get(cookiesRef);
           const cookieHeader = buildCookieHeader(stored);
-          let prepared = HttpClientRequest.setHeader(request, "user-agent", DefaultUserAgent);
+          let prepared = HttpClientRequest.setHeaders(request, {
+            "user-agent": DefaultUserAgent,
+            referer: "https://mooc2-ans.chaoxing.com/",
+          });
 
           if (cookieHeader.length > 0) {
             prepared = HttpClientRequest.setHeader(prepared, "cookie", cookieHeader);
@@ -431,6 +466,124 @@ export class ChaoxingApi extends Context.Service<ChaoxingApi, ChaoxingApiShape>(
           },
         );
 
+        const getAiEvaluateTask: ChaoxingApiShape["getAiEvaluateTask"] = Effect.fn(
+          "services.chaoxing-api.getAiEvaluateTask",
+        )(function* (input) {
+          const redir = yield* send(HttpClientRequest.get(input.stuUrl));
+          const location = redir.headers["location"] ?? input.stuUrl;
+          const target = new URL(location, "https://mooc2-ans.chaoxing.com");
+          const publishRelationUuid = target.searchParams.get("publishRelationUuid") ?? "";
+
+          if (publishRelationUuid.length === 0) {
+            return yield* new ChaoxingResponseError({
+              url: input.stuUrl,
+              status: redir.status,
+              message: "Could not resolve publishRelationUuid for AI evaluation task.",
+            });
+          }
+
+          const params = new URLSearchParams({
+            courseid: input.courseId,
+            clazzid: input.clazzId,
+            cpi: input.cpi,
+            publishRelationUuid,
+          });
+
+          return yield* fetchJson(
+            HttpClientRequest.get(`${ChaoxingAiEvalLoadUrl}?${params.toString()}`),
+            ChaoxingAiEvaluateResponse,
+          );
+        });
+
+        const listNotices: ChaoxingApiShape["listNotices"] = Effect.fn("services.chaoxing-api.listNotices")(
+          function* (input) {
+            const form = new URLSearchParams({
+              type: String(input?.type ?? 2),
+              page: String(input?.page ?? 1),
+              size: String(input?.size ?? 20),
+            });
+            const request = HttpClientRequest.post(ChaoxingNoticesUrl).pipe(
+              HttpClientRequest.bodyText(form.toString(), "application/x-www-form-urlencoded; charset=UTF-8"),
+            );
+
+            return yield* fetchJson(request, ChaoxingNoticeListResponse);
+          },
+        );
+
+        const getMaterialStatus: ChaoxingApiShape["getMaterialStatus"] = Effect.fn(
+          "services.chaoxing-api.getMaterialStatus",
+        )(function* (objectId) {
+          return yield* fetchJson(
+            HttpClientRequest.get(`${ChaoxingAnanasStatusUrl}/${encodeURIComponent(objectId)}`),
+            ChaoxingAnanasStatus,
+          );
+        });
+
+        const downloadBinary: ChaoxingApiShape["downloadBinary"] = Effect.fn("services.chaoxing-api.downloadBinary")(
+          function* (url) {
+            let current = HttpClientRequest.get(url);
+
+            for (let hops = 0; hops < 5; hops++) {
+              const response = yield* send(current);
+              const location = response.headers["location"];
+
+              if (response.status >= 300 && response.status < 400 && location !== undefined && location.length > 0) {
+                const nextUrl = location.startsWith("http") ? location : new URL(location, current.url).href;
+                current = HttpClientRequest.get(nextUrl);
+                continue;
+              }
+
+              if (response.status < 200 || response.status >= 300) {
+                return yield* new ChaoxingResponseError({
+                  url: current.url,
+                  status: response.status,
+                  message: `Chaoxing download failed with status ${response.status}`,
+                });
+              }
+
+              const buffer = yield* response.arrayBuffer;
+              return new Uint8Array(buffer);
+            }
+
+            return yield* new ChaoxingResponseError({
+              url: current.url,
+              status: 302,
+              message: "Chaoxing download exceeded maximum redirect hops.",
+            });
+          },
+        );
+
+        const listChapters: ChaoxingApiShape["listChapters"] = Effect.fn("services.chaoxing-api.listChapters")(
+          function* (course) {
+            const params = new URLSearchParams({
+              courseid: course.courseId,
+              clazzid: course.clazzId,
+              cpi: course.cpi,
+              ut: "s",
+            });
+            const html = yield* fetchText(HttpClientRequest.get(`${ChaoxingChaptersUrl}?${params.toString()}`));
+
+            return parseChaoxingChapters(html);
+          },
+        );
+
+        const listChapterTasks: ChaoxingApiShape["listChapterTasks"] = Effect.fn(
+          "services.chaoxing-api.listChapterTasks",
+        )(function* (input) {
+          const params = new URLSearchParams({
+            clazzid: input.course.clazzId,
+            courseid: input.course.courseId,
+            knowledgeid: input.knowledgeId,
+            num: "0",
+            ut: "s",
+            cpi: input.course.cpi,
+            v: "20160407-3",
+          });
+          const html = yield* fetchText(HttpClientRequest.get(`${ChaoxingChapterCardsUrl}?${params.toString()}`));
+
+          return parseChaoxingChapterCards(html);
+        });
+
         return {
           login,
           getUserInfo,
@@ -442,6 +595,12 @@ export class ChaoxingApi extends Context.Service<ChaoxingApi, ChaoxingApiShape>(
           listExams,
           listMaterials,
           listActivities,
+          getAiEvaluateTask,
+          listNotices,
+          getMaterialStatus,
+          downloadBinary,
+          listChapters,
+          listChapterTasks,
         };
       }),
   },

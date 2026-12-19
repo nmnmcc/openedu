@@ -215,6 +215,37 @@ const Info = Command.make(
     ),
   },
   Effect.fn("course.info")(function* (input) {
+    const ctx = yield* AppContext;
+    if (ctx.provider === "chaoxing") {
+      const chaoxing = yield* ChaoxingFeature;
+      const result = yield* chaoxing.getCourseInfo({ courseId: input.courseId });
+
+      if (input.json) {
+        return yield* printJson(result.raw);
+      }
+
+      const c = result.view;
+      return yield* Console.log(
+        [
+          "COURSE",
+          renderFields([
+            ["Provider", ctx.provider],
+            ["Course ID", c.courseId],
+            ["Class ID", c.clazzId],
+            ["CPI", c.cpi],
+            ["Name", c.name],
+            ["Class Name", c.clazzName],
+            ["Teacher", c.teacher],
+            ["Students", c.studentCount],
+            ["State", c.status],
+            ["Pending Work", c.hasWorkMsg],
+            ["Pending Exam", c.hasExamMsg],
+            ["Pending Data", c.hasCourseDataMsg],
+          ]),
+        ].join("\n"),
+      );
+    }
+
     const courseFeature = yield* CourseFeature;
     const result = yield* courseFeature.getInfo({ courseId: input.courseId });
 
@@ -246,6 +277,38 @@ const Modules = Command.make(
     ),
   },
   Effect.fn("course.modules")(function* (input) {
+    const ctx = yield* AppContext;
+    if (ctx.provider === "chaoxing") {
+      const chaoxing = yield* ChaoxingFeature;
+      const result = yield* chaoxing.listChapters({ courseId: input.courseId });
+
+      if (input.json) {
+        return yield* printJson(result.raw);
+      }
+
+      if (result.view.chapters.length === 0) {
+        return yield* Console.log("No chapters found.");
+      }
+
+      return yield* Console.log(
+        [
+          "COURSE CHAPTERS",
+          renderFields([
+            ["Course", result.view.course.courseId],
+            ["Total", result.view.chapters.length],
+          ]),
+          "",
+          renderTable(result.view.chapters, [
+            { header: "KNOWLEDGE", value: (row) => row.knowledgeId },
+            { header: "UNFINISHED", value: (row) => row.unfinishedJobs },
+            { header: "TITLE", value: (row) => row.title },
+          ]),
+          "",
+          renderListedCount(result.view.chapters.length, "chapter"),
+        ].join("\n"),
+      );
+    }
+
     const courseFeature = yield* CourseFeature;
     const result = yield* courseFeature.listModules({ courseId: input.courseId });
 

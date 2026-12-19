@@ -3,7 +3,7 @@ import type { Effect, Schema } from "effect";
 import type { HttpClientError } from "effect/http";
 
 import type { AppConfigError, AppConfigState, Provider } from "../config/index.js";
-import type { User } from "../educoder-api/interfaces/groups/user.js";
+import type { User } from "../providers/educoder/interfaces/groups/user.js";
 
 export type AppContextShape = {
   readonly provider: Provider;

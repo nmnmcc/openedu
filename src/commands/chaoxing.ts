@@ -1,13 +1,13 @@
 import { Console, Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
+import { ChaoxingFeature } from "../services/features/chaoxing.js";
 import type {
   ChaoxingExamItem,
   ChaoxingMaterialItem,
   ChaoxingWorkItem,
   ChaoxingWorkTask,
-} from "../services/chaoxing-api/parsers.js";
-import { ChaoxingFeature } from "../services/features/chaoxing.js";
+} from "../services/providers/chaoxing/parsers.js";
 import { renderFields, renderListedCount, renderTable } from "./shared/output.js";
 
 const CourseId = Argument.String("course-id").pipe(
