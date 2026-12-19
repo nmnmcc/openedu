@@ -41,6 +41,8 @@ type CourseModulesRaw = EducoderApiResponse<"Course", "leftBanner">;
 
 type ListCoursesView = {
   readonly total: number;
+  readonly page: number;
+  readonly perPage: number;
   readonly courses: Record<
     string,
     {
@@ -144,6 +146,8 @@ export class CourseFeature extends Context.Service<CourseFeature, CourseFeatureS
           raw,
           view: {
             total: raw.count,
+            page: input.page,
+            perPage: input.perPage,
             courses: Object.fromEntries(
               raw.courses.map((course) => [
                 course.id,

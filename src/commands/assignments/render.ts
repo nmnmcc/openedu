@@ -150,11 +150,19 @@ export const renderLabTask = (view: unknown) => {
   const root = record(view);
   const resolved = record(root["resolved"]);
   const challenge = record(root["challenge"]);
-  const repositoryPath = text(challenge["path"]);
+  const rawRepositoryPath = text(challenge["path"]);
+  const repositoryPath = rawRepositoryPath === "-" ? "-" : rawRepositoryPath.replace(/[;；\s]+$/u, "");
   const courseId = text(resolved["courseId"], "<course-id>");
   const homeworkId = text(resolved["homeworkId"], "<assignment-id>");
   const challengeIndex = text(resolved["challengeIndex"]);
   const challengeFlag = challengeIndex === "-" ? "" : ` --challenge-index ${challengeIndex}`;
+  const nextCommands = [
+    `open-educoder a b repository ${courseId} ${homeworkId}`,
+    `open-educoder a b learning ${courseId} ${homeworkId}${challengeFlag}`,
+    ...(repositoryPath !== "-" && repositoryPath.length > 0
+      ? [`open-educoder a b content ${courseId} ${homeworkId} ${repositoryPath}${challengeFlag}`]
+      : []),
+  ];
 
   return [
     "LAB TASK",
@@ -169,11 +177,7 @@ export const renderLabTask = (view: unknown) => {
       ["Repository", repositoryPath],
     ]),
     "",
-    commands([
-      `open-educoder a b repository ${courseId} ${homeworkId}`,
-      `open-educoder a b learning ${courseId} ${homeworkId}${challengeFlag}`,
-      `open-educoder a b content ${courseId} ${homeworkId} ${repositoryPath}${challengeFlag}`,
-    ]),
+    commands(nextCommands),
   ].join("\n");
 };
 
@@ -182,6 +186,10 @@ export const renderChoiceQuestions = (view: unknown) => {
   const resolved = record(root["resolved"]);
   const summary = record(root["summary"]);
   const questions = record(root["questions"]);
+  const scoreText =
+    summary["score"] == null && summary["maxScore"] == null
+      ? "-"
+      : `${text(summary["score"])}/${text(summary["maxScore"])}`;
   const lines = [
     "OBJECTIVE QUESTIONS",
     renderFields([
@@ -192,6 +200,8 @@ export const renderChoiceQuestions = (view: unknown) => {
       ["Count", summary["count"]],
       ["Submitted", summary["submitted"]],
       ["Complete", summary["allSubmitted"]],
+      ["Score", scoreText],
+      ["Status", summary["status"]],
     ]),
   ];
 

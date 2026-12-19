@@ -228,10 +228,11 @@ const SubmitStudentWorkResponse = Schema.Struct({
 /*
 Sample: POST /api/homework_commons/3487339/works_list.json
 { "status": "剩余提交时间", "time": "41 天 9 小时" }
+{ "status": null, "time": null }
 */
 const LeftTime = Schema.Struct({
-  status: Schema.String,
-  time: Schema.String,
+  status: Schema.NullishOr(Schema.String),
+  time: Schema.NullishOr(Schema.String),
 });
 
 /*

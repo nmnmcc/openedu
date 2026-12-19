@@ -1586,6 +1586,9 @@ const formatChoicesResponse = (resolved: ResolveLabTaskView, raw: TaskInfoRaw) =
       allSubmitted: raw.choose_test_cases?.had_all_submmit ?? null,
       count: raw.choose_test_cases?.challenge_chooses_count ?? choices.length,
       correct: raw.choose_test_cases?.choose_correct_num ?? null,
+      score: raw.game.final_score ?? null,
+      maxScore: raw.challenge.score ?? null,
+      status: raw.game.status ?? null,
     },
     questions: Object.fromEntries(
       choices.map((choice) => {

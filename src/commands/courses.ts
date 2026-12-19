@@ -28,10 +28,17 @@ const renderCourses = (view: unknown) => {
     id,
     course: record(courseValue),
   }));
+  const total = typeof root["total"] === "number" ? root["total"] : courses.length;
+  const page = typeof root["page"] === "number" ? root["page"] : 1;
+  const perPage = typeof root["perPage"] === "number" && root["perPage"] > 0 ? root["perPage"] : courses.length || 1;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   return [
     "COURSES",
-    renderFields([["Total", root["total"]]]),
+    renderFields([
+      ["Total", total],
+      ["Page", `${page}/${totalPages}`],
+    ]),
     "",
     renderTable(courses, [
       { header: "COURSE", value: (row) => row.id },
