@@ -1,10 +1,10 @@
 import { Buffer } from "node:buffer";
 
-import { Context, Data, Effect, Layer } from "effect";
+import { Context, Data, Effect, Layer, Schedule } from "effect";
 
 import { AppContext } from "../context/index.js";
 import { EducoderApi } from "../educoder-api/index.js";
-import { type EducoderApiResponse, type FeatureWorkflow } from "./shared.js";
+import { type EducoderApiError, type EducoderApiResponse, type FeatureWorkflow } from "./shared.js";
 
 export const PracticeFilterChoices = ["public", "mine", "all"] as const;
 export const PracticeLanguageChoices = ["C", "C++", "Java", "Python"] as const;
@@ -239,7 +239,7 @@ export type ProblemFeatureShape = {
   readonly getInfoByProblem: FeatureWorkflow<DetailByProblemInput, DetailRaw, DetailView>;
   readonly initialCodes: FeatureWorkflow<InitialCodesInput, InitialCodesRaw, InitialCodesView>;
   readonly saveCode: FeatureWorkflow<SaveCodeInput, EducoderApiResponse<"Practice", "updateCode">, StartView>;
-  readonly debug: FeatureWorkflow<DebugInput, DebugRaw, EvaluationView>;
+  readonly debug: FeatureWorkflow<DebugInput, DebugRaw, EvaluationView, EducoderApiError | PracticeInputError>;
   readonly submit: FeatureWorkflow<SubmitInput, SubmitRaw, EvaluationView>;
   readonly records: FeatureWorkflow<RecordsInput, RecordsRaw, RecordsView>;
 };
@@ -253,7 +253,7 @@ export class ProblemFeature extends Context.Service<ProblemFeature, ProblemFeatu
       const ctx = yield* AppContext;
       const educoder = yield* EducoderApi;
 
-      const resolveLogin = Effect.fn("features.problem.resolveLogin")(function* (login?: string | undefined) {
+      const resolveLogin = Effect.fn("features.problem.resolveLogin")(function* (login?: string) {
         if (login !== undefined) {
           return login;
         }
@@ -292,14 +292,13 @@ export class ProblemFeature extends Context.Service<ProblemFeature, ProblemFeatu
           },
         });
 
-        let result = yield* fetchResult;
-
-        for (let attempt = 1; attempt < ResultPollMaxAttempts && result.status === ResultEvaluating; attempt += 1) {
-          yield* Effect.sleep(ResultPollIntervalMs);
-          result = yield* fetchResult;
-        }
-
-        return result;
+        return yield* fetchResult.pipe(
+          Effect.repeat({
+            while: (result) => result.status === ResultEvaluating,
+            schedule: Schedule.spaced(ResultPollIntervalMs),
+            times: ResultPollMaxAttempts - 1,
+          }),
+        );
       });
 
       const list: ProblemFeatureShape["list"] = Effect.fn("features.problem.list")(function* (input) {

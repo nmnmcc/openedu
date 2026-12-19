@@ -1,6 +1,6 @@
 import { Context } from "effect";
 import type { Effect, Schema } from "effect";
-import type { HttpClientError } from "effect/unstable/http";
+import type { HttpClientError } from "effect/http";
 
 import type { AppConfigError, AppConfigState } from "../config/index.js";
 import type { User } from "../educoder-api/interfaces/groups/user.js";

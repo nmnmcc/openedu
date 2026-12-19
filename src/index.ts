@@ -2,11 +2,11 @@
 import { homedir } from "node:os";
 import path from "node:path";
 
-import { NodeSdk } from "@effect/opentelemetry";
+import * as NodeSdk from "@effect/opentelemetry/NodeSdk";
 import { NodeHttpClient, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { BatchSpanProcessor, ConsoleSpanExporter } from "@opentelemetry/sdk-trace-base";
+import { BatchSpanProcessor, ConsoleSpanExporter } from "@opentelemetry/sdk-trace";
 import { Effect, Layer, Option, identity } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 import { ProxyAgent } from "proxy-agent";
 
 import meta from "../package.json" with { type: "json" };
@@ -26,25 +26,25 @@ const OpenEducoder = Command.make("open-educoder").pipe(
   Command.withDescription("Run authenticated Educoder workflows from a local CLI."),
   Command.withAlias("o"),
   Command.withSharedFlags({
-    url: Flag.string("url").pipe(
+    url: Flag.String("url").pipe(
       Flag.withDescription("Educoder base URL to call. Defaults to the selected account URL, then data.educoder.net."),
       Flag.optional,
     ),
-    account: Flag.string("account").pipe(
+    account: Flag.String("account").pipe(
       Flag.withDescription('Choose the saved user for this command, e.g. --account lab. Defaults to "default".'),
       Flag.withDefault("default"),
     ),
-    config: Flag.path("config").pipe(
+    config: Flag.Path("config").pipe(
       Flag.withDescription("Path to the local open-educoder config directory."),
       Flag.withDefault(path.join(homedir(), ".config", meta.name)),
     ),
-    otel: Flag.boolean("otel").pipe(
+    otel: Flag.Boolean("otel").pipe(
       Flag.withDescription("Print OpenTelemetry spans to the console."),
       Flag.withDefault(false),
     ),
   }),
   Command.withSubcommands([Accounts, Courses, Assignments, Exams, Problems]),
-  Command.provide(({ url, account, config, otel }) =>
+  Command.provide(({ url, account, config: configDir, otel }) =>
     Layer.unwrap(
       Effect.gen(function* () {
         const config = yield* AppConfig.use(({ read }) => read);
@@ -66,11 +66,11 @@ const OpenEducoder = Command.make("open-educoder").pipe(
         );
       }),
     ).pipe(
-      Layer.provideMerge(AppConfig.layer(config)),
+      Layer.provideMerge(AppConfig.layer(configDir)),
       otel
         ? Layer.provideMerge(
             NodeSdk.layer(() => ({
-              spanProcessor: new BatchSpanProcessor(new ConsoleSpanExporter()),
+              spanProcessor: new BatchSpanProcessor({ exporter: new ConsoleSpanExporter() }),
             })),
           )
         : identity,

@@ -1,4 +1,4 @@
-import { HttpApi } from "effect/unstable/httpapi";
+import { HttpApi } from "effect/http-api";
 
 import { Account } from "./groups/account.js";
 import { Bucket } from "./groups/bucket.js";

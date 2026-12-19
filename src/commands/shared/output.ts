@@ -77,7 +77,11 @@ export const formatValue = (value: unknown, fallback = "-"): string => {
     return entries.map(([key, item]) => `${key}=${formatValue(item, fallback)}`).join(" ");
   }
 
-  return String(value);
+  if (typeof value === "symbol") {
+    return value.toString();
+  }
+
+  return JSON.stringify(value);
 };
 
 const tableValue = (value: unknown) => singleLine(formatValue(value));

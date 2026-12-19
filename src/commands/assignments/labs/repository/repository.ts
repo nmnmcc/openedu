@@ -1,5 +1,5 @@
 import { Console, Effect } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import { AssignmentIdArgument, ChallengeId, ChallengeIndex, CourseId } from "../../flags.js";
@@ -13,11 +13,14 @@ export const Repository = Command.make(
     homeworkId: AssignmentIdArgument,
     challengeIndex: ChallengeIndex,
     challengeId: ChallengeId,
-    path: Flag.string("path").pipe(
+    path: Flag.String("path").pipe(
       Flag.withDescription("Repository directory path to browse; omit for the root."),
       Flag.optional,
     ),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw repository listing as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw repository listing as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.repository")(function* (input) {
     const labAssignmentFeature = yield* LabAssignmentFeature;

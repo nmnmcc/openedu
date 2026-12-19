@@ -1,34 +1,34 @@
 import { Console, Effect } from "effect";
-import { Argument, Command, Flag } from "effect/unstable/cli";
+import { Argument, Command, Flag } from "effect/cli";
 
 import { CommonAssignmentFeature } from "../../../services/features/assignments/common.js";
 import { AssignmentIdArgument, CourseId, PositiveInteger } from "../flags.js";
 import { renderGeneric } from "../render.js";
 import { optionToUndefined, printJson } from "../shared.js";
 
-const CategoryId = Flag.string("category-id").pipe(
+const CategoryId = Flag.String("category-id").pipe(
   Flag.withDescription("Optional assignment category ID when Educoder requires one."),
   Flag.optional,
 );
-const WorkId = Argument.string("work-id").pipe(Argument.withDescription("Student work ID returned after submission."));
-const AttachmentFiles = Argument.path("file", { pathType: "file", mustExist: true }).pipe(
+const WorkId = Argument.String("work-id").pipe(Argument.withDescription("Student work ID returned after submission."));
+const AttachmentFiles = Argument.Path("file", { pathType: "file", mustExist: true }).pipe(
   Argument.withDescription("Local attachment file to upload."),
   Argument.variadic(),
   Argument.withDefault([] as ReadonlyArray<string>),
 );
-const RequiredAttachmentFiles = Argument.path("file", { pathType: "file", mustExist: true }).pipe(
+const RequiredAttachmentFiles = Argument.Path("file", { pathType: "file", mustExist: true }).pipe(
   Argument.withDescription("Local attachment file to upload."),
   Argument.variadic({ min: 1 }),
 );
-const Description = Flag.string("description").pipe(
+const Description = Flag.String("description").pipe(
   Flag.withDescription("Submission text description."),
   Flag.withDefault(""),
 );
-const UserId = Flag.string("user-id").pipe(
+const UserId = Flag.String("user-id").pipe(
   Flag.withDescription("Student work user ID; defaults to the work ID."),
   Flag.optional,
 );
-const HistoryId = Flag.string("history-id").pipe(
+const HistoryId = Flag.String("history-id").pipe(
   Flag.withDescription("History ID for historical submission detail; defaults to empty."),
   Flag.optional,
 );
@@ -37,7 +37,10 @@ export const Info = Command.make(
   "info",
   {
     homeworkId: AssignmentIdArgument,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw assignment detail response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw assignment detail response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.info")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -70,7 +73,10 @@ export const Work = Command.make(
     courseId: CourseId,
     homeworkId: AssignmentIdArgument,
     categoryId: CategoryId,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw work status response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw work status response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.work")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -106,8 +112,11 @@ export const Draft = Command.make(
   {
     courseId: CourseId,
     homeworkId: AssignmentIdArgument,
-    type: Flag.integer("type").pipe(Flag.withDescription("Educoder draft type code."), Flag.withDefault(3)),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw draft response as JSON.")),
+    type: Flag.Int("type").pipe(Flag.withDescription("Educoder draft type code."), Flag.withDefault(3)),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw draft response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.draft")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -141,8 +150,11 @@ export const Submit = Command.make(
     homeworkId: AssignmentIdArgument,
     files: AttachmentFiles,
     description: Description,
-    type: Flag.integer("type").pipe(Flag.withDescription("Educoder submission type code."), Flag.withDefault(3)),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw submit workflow response as JSON.")),
+    type: Flag.Int("type").pipe(Flag.withDescription("Educoder submission type code."), Flag.withDefault(3)),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw submit workflow response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.submit")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -179,7 +191,10 @@ export const UploadAttachments = Command.make(
   "upload-attachments",
   {
     files: RequiredAttachmentFiles,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw attachment upload response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw attachment upload response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.uploadAttachments")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -212,7 +227,10 @@ export const Submission = Command.make(
     workId: WorkId,
     userId: UserId,
     historyId: HistoryId,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw student work response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw student work response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.submission")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -248,7 +266,10 @@ export const SupplyAttachments = Command.make(
     homeworkId: AssignmentIdArgument,
     workId: WorkId,
     userId: UserId,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw supply-attachments response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw supply-attachments response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.supplyAttachments")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -283,8 +304,14 @@ export const WorkComments = Command.make(
     homeworkId: AssignmentIdArgument,
     workId: WorkId,
     userId: UserId,
-    invalid: Flag.boolean("invalid").pipe(Flag.withDescription("Fetch invalid comments instead of valid comments.")),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw work comments response as JSON.")),
+    invalid: Flag.Boolean("invalid").pipe(
+      Flag.withDescription("Fetch invalid comments instead of valid comments."),
+      Flag.withDefault(false),
+    ),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw work comments response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.workComments")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -320,11 +347,14 @@ export const Members = Command.make(
     homeworkId: AssignmentIdArgument,
     page: PositiveInteger("page").pipe(Flag.withDescription("Page number to fetch."), Flag.withDefault(1)),
     limit: PositiveInteger("limit").pipe(Flag.withDescription("Members per page."), Flag.withDefault(20)),
-    search: Flag.string("search").pipe(
+    search: Flag.String("search").pipe(
       Flag.withDescription("Student number, name, or keyword to search."),
       Flag.withDefault(""),
     ),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw members response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw members response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.members")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -363,7 +393,10 @@ export const Comments = Command.make(
       Flag.withDescription("Number of comments to fetch."),
       Flag.withDefault(10),
     ),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw comments response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw comments response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.comments")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -397,7 +430,10 @@ export const Settings = Command.make(
     courseId: CourseId,
     homeworkId: AssignmentIdArgument,
     categoryId: CategoryId,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw settings response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw settings response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.settings")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;
@@ -428,10 +464,13 @@ export const RedoLogs = Command.make(
   "redo-logs",
   {
     homeworkId: AssignmentIdArgument,
-    type: Flag.integer("type").pipe(Flag.withDescription("Educoder redo-log type code."), Flag.withDefault(2)),
+    type: Flag.Int("type").pipe(Flag.withDescription("Educoder redo-log type code."), Flag.withDefault(2)),
     page: PositiveInteger("page").pipe(Flag.withDescription("Page number to fetch."), Flag.withDefault(1)),
     limit: PositiveInteger("limit").pipe(Flag.withDescription("Redo log entries per page."), Flag.withDefault(10)),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw redo-log response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw redo-log response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.common.redoLogs")(function* (input) {
     const commonAssignmentFeature = yield* CommonAssignmentFeature;

@@ -1,12 +1,12 @@
 import { createCipheriv } from "node:crypto";
 
 import { Context, Data, Effect, Layer, Optic } from "effect";
-import { Cookies, HttpClient } from "effect/unstable/http";
+import { Cookies, HttpClient } from "effect/http";
 
-import { AppConfig, AppConfigSchema } from "../config/index.js";
+import { AppConfig, type AppConfigSchema } from "../config/index.js";
 import { AppContext } from "../context/index.js";
 import { EducoderApi } from "../educoder-api/index.js";
-import { type FeatureWorkflow, type FeatureWorkflowWithoutInput } from "./shared.js";
+import { type EducoderApiError, type FeatureResult, type FeatureWorkflow } from "./shared.js";
 
 const PasswordKey = "5183666c72eec9e4" as const;
 export const DefaultAccountName = "default" as const;
@@ -66,9 +66,19 @@ type AccountMutationView = {
 };
 
 export type AccountFeatureShape = {
-  readonly list: FeatureWorkflowWithoutInput<ReadonlyArray<AccountListItem>, ListAccountsView>;
-  readonly add: FeatureWorkflow<AddAccountInput, AccountMutationRaw, AccountMutationView>;
-  readonly remove: FeatureWorkflow<RemoveAccountInput, AccountMutationRaw, AccountMutationView>;
+  readonly list: Effect.Effect<FeatureResult<ReadonlyArray<AccountListItem>, ListAccountsView>>;
+  readonly add: FeatureWorkflow<
+    AddAccountInput,
+    AccountMutationRaw,
+    AccountMutationView,
+    EducoderApiError | LoginError
+  >;
+  readonly remove: FeatureWorkflow<
+    RemoveAccountInput,
+    AccountMutationRaw,
+    AccountMutationView,
+    EducoderApiError | AccountNotFoundError | LogoutError
+  >;
 };
 
 export class AccountFeature extends Context.Service<AccountFeature, AccountFeatureShape>()(
@@ -82,9 +92,9 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
       const config = yield* AppConfig;
       const httpClient = yield* HttpClient.HttpClient;
 
-      const list: AccountFeatureShape["list"] = Effect.fn("features.account.list")(function* () {
+      const list: AccountFeatureShape["list"] = Effect.sync(() => {
         const accounts = Object.entries(ctx.config.account)
-          .sort(([a], [b]) => a.localeCompare(b))
+          .toSorted(([a], [b]) => a.localeCompare(b))
           .map(([name, account]) => ({
             name,
             current: name === ctx.account,
@@ -106,7 +116,7 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
             ),
           },
         };
-      });
+      }).pipe(Effect.withSpan("features.account.list"));
 
       const add: AccountFeatureShape["add"] = Effect.fn("features.account.add")(function* (input) {
         const response = yield* educoder.Account.login({
@@ -173,7 +183,7 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
           });
         }
 
-        yield* config.update((state) => $$account.replace(undefined, state));
+        yield* config.update((current) => $$account.replace(undefined, current));
 
         return {
           raw: {

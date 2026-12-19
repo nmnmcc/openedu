@@ -1,5 +1,5 @@
 import { Console, Effect } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import { AssignmentIdArgument, CourseId } from "../../flags.js";
@@ -11,7 +11,10 @@ export const Challenges = Command.make(
   {
     courseId: CourseId,
     homeworkId: AssignmentIdArgument,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw challenge list as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw challenge list as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.challenges")(function* (input) {
     const labAssignmentFeature = yield* LabAssignmentFeature;

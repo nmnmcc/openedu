@@ -1,5 +1,5 @@
 import { Console, Effect } from "effect";
-import { Argument, Command, Flag } from "effect/unstable/cli";
+import { Argument, Command, Flag } from "effect/cli";
 
 import { AccountFeature, DefaultAccountName } from "../services/features/account.js";
 import { record, renderFields, renderListedCount, renderTable } from "./shared/output.js";
@@ -28,11 +28,11 @@ const renderAccounts = (view: unknown) => {
 const List = Command.make(
   "list",
   {
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print saved accounts as JSON.")),
+    json: Flag.Boolean("json").pipe(Flag.withDescription("Print saved accounts as JSON."), Flag.withDefault(false)),
   },
   Effect.fn("account.list")(function* (input) {
     const accountFeature = yield* AccountFeature;
-    const result = yield* accountFeature.list();
+    const result = yield* accountFeature.list;
 
     if (input.json) {
       return yield* Console.log(JSON.stringify(result.raw, null, 2));
@@ -59,15 +59,15 @@ const List = Command.make(
 const Add = Command.make(
   "add",
   {
-    username: Flag.string("username").pipe(
+    username: Flag.String("username").pipe(
       Flag.withDescription("Educoder username or login account."),
       Flag.withAlias("u"),
     ),
-    password: Flag.string("password").pipe(
+    password: Flag.String("password").pipe(
       Flag.withDescription("Educoder password for the account."),
       Flag.withAlias("p"),
     ),
-    name: Argument.string("name").pipe(
+    name: Argument.String("name").pipe(
       Argument.withDescription("Local account name to save."),
       Argument.withDefault(DefaultAccountName),
     ),
@@ -100,7 +100,7 @@ const Add = Command.make(
 const Remove = Command.make(
   "remove",
   {
-    name: Argument.string("name").pipe(Argument.withDescription("Saved account name to remove.")),
+    name: Argument.String("name").pipe(Argument.withDescription("Saved account name to remove.")),
   },
   Effect.fn("account.remove")(function* (input) {
     const accountFeature = yield* AccountFeature;

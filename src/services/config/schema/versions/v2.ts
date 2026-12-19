@@ -1,12 +1,11 @@
 import { Schema } from "effect";
-import { Cookies } from "effect/unstable/http";
 
 import { defineVersion } from "../version.js";
 import { v1 } from "./v1.js";
 
 export const Account = Schema.Struct({
   url: Schema.URLFromString,
-  cookies: Cookies.CookiesSchema,
+  cookies: Schema.Cookies,
 });
 
 export const v2 = defineVersion({

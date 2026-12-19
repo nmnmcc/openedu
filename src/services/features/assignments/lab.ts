@@ -1,12 +1,10 @@
-import { createRequire } from "node:module";
-
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Ref, Schedule, Schema } from "effect";
 import { init as initMarkdownRenderer, parseMeta, renderToAnsi, renderToText } from "md4x/wasm";
-import type MustacheModule from "mustache";
+import Mustache from "mustache";
 
 import { AppContext } from "../../context/index.js";
 import { EducoderApi } from "../../educoder-api/index.js";
-import { type EducoderApiResponse, type FeatureWorkflow } from "../shared.js";
+import { type EducoderApiError, type EducoderApiResponse, type FeatureWorkflow } from "../shared.js";
 import {
   AssignmentInputError,
   type AssignmentSortBy,
@@ -42,9 +40,6 @@ export type LabSshTemplateData = {
   readonly remaining_time: number;
   readonly remainingTime: number;
 };
-
-const require = createRequire(import.meta.url);
-const Mustache = require("mustache") as typeof MustacheModule;
 
 export const renderLabSshTemplate = Effect.fn("features.assignments.labs.ssh.renderTemplate")(function* (
   template: string,
@@ -393,40 +388,90 @@ const requireUpdateFileSuccess = Effect.fn("features.assignments.labs.requireUpd
   return yield* failInput("Educoder rejected repository file update: unknown error");
 });
 
+type LabAssignmentError = EducoderApiError | AssignmentInputError;
+
 export type LabAssignmentFeatureShape = {
   readonly list: FeatureWorkflow<ListLabAssignmentsInput, HomeworkCommonsRaw, ListLabAssignmentsView>;
   readonly listChallenges: FeatureWorkflow<ListLabChallengesInput, LabChallengeDataRaw, LabChallengeListView>;
-  readonly resolveTask: FeatureWorkflow<LabTaskInput, ResolveLabTaskRaw, ResolveLabTaskView>;
-  readonly getTask: FeatureWorkflow<LabTaskInput, TaskInfoRaw, LabTaskView>;
-  readonly getLearningContent: FeatureWorkflow<LabLearningContentInput, TaskInfoRaw, LabLearningContentView>;
+  readonly resolveTask: FeatureWorkflow<LabTaskInput, ResolveLabTaskRaw, ResolveLabTaskView, LabAssignmentError>;
+  readonly getTask: FeatureWorkflow<LabTaskInput, TaskInfoRaw, LabTaskView, LabAssignmentError>;
+  readonly getLearningContent: FeatureWorkflow<
+    LabLearningContentInput,
+    TaskInfoRaw,
+    LabLearningContentView,
+    LabAssignmentError
+  >;
   readonly getRepositoryContent: FeatureWorkflow<
     LabRepositoryContentInput,
     RepositoryContentRaw,
-    RepositoryContentView
+    RepositoryContentView,
+    LabAssignmentError
   >;
-  readonly listRepository: FeatureWorkflow<ListLabRepositoryInput, RepositoryRaw, RepositoryView>;
-  readonly saveRepositoryFile: FeatureWorkflow<SaveLabRepositoryFileInput, UpdateFileRaw, SaveLabFileView>;
-  readonly getPassedCode: FeatureWorkflow<LabTaskWithPathInput, ResetPassedCodeRaw, ResetPassedCodeRaw>;
-  readonly resetRepository: FeatureWorkflow<LabTaskWithAssignmentInput, ResetRepositoryRaw, ResetLabRepositoryView>;
+  readonly listRepository: FeatureWorkflow<ListLabRepositoryInput, RepositoryRaw, RepositoryView, LabAssignmentError>;
+  readonly saveRepositoryFile: FeatureWorkflow<
+    SaveLabRepositoryFileInput,
+    UpdateFileRaw,
+    SaveLabFileView,
+    LabAssignmentError
+  >;
+  readonly getPassedCode: FeatureWorkflow<
+    LabTaskWithPathInput,
+    ResetPassedCodeRaw,
+    ResetPassedCodeRaw,
+    LabAssignmentError
+  >;
+  readonly resetRepository: FeatureWorkflow<
+    LabTaskWithAssignmentInput,
+    ResetRepositoryRaw,
+    ResetLabRepositoryView,
+    LabAssignmentError
+  >;
   readonly pruneRepository: FeatureWorkflow<
     LabTaskWithAssignmentInput,
     VersionRepositoryDeleteRaw,
-    PruneLabRepositoryView
+    PruneLabRepositoryView,
+    LabAssignmentError
   >;
-  readonly buildRepositoryFile: FeatureWorkflow<BuildLabRepositoryFileInput, GameBuildRaw, BuildLabRepositoryFileView>;
-  readonly getChoices: FeatureWorkflow<LabTaskInput, TaskInfoRaw, LabChoicesView>;
-  readonly submitChoices: FeatureWorkflow<SubmitLabChoiceAnswersInput, ChooseBuildRaw, SubmitLabChoiceAnswersView>;
-  readonly getEvaluationStatus: FeatureWorkflow<LabEvaluationStatusInput, GameStatusRaw, LabEvaluationStatusView>;
+  readonly buildRepositoryFile: FeatureWorkflow<
+    BuildLabRepositoryFileInput,
+    GameBuildRaw,
+    BuildLabRepositoryFileView,
+    LabAssignmentError
+  >;
+  readonly getChoices: FeatureWorkflow<LabTaskInput, TaskInfoRaw, LabChoicesView, LabAssignmentError>;
+  readonly submitChoices: FeatureWorkflow<
+    SubmitLabChoiceAnswersInput,
+    ChooseBuildRaw,
+    SubmitLabChoiceAnswersView,
+    LabAssignmentError
+  >;
+  readonly getEvaluationStatus: FeatureWorkflow<
+    LabEvaluationStatusInput,
+    GameStatusRaw,
+    LabEvaluationStatusView,
+    LabAssignmentError
+  >;
   readonly evaluateRepositoryFile: FeatureWorkflow<
     EvaluateLabRepositoryFileInput,
     EvaluateLabRepositoryFileRaw,
-    EvaluateLabRepositoryFileView
+    EvaluateLabRepositoryFileView,
+    LabAssignmentError
   >;
-  readonly getLogs: FeatureWorkflow<LabLogsInput, LogOutputRaw, LabLogsView>;
-  readonly commitFiles: FeatureWorkflow<LabEnvironmentInput, SimpleTaskRaw, SimpleTaskView<"commit">>;
-  readonly pullFiles: FeatureWorkflow<LabEnvironmentInput, SimpleTaskRaw, SimpleTaskView<"pull">>;
-  readonly getRemainingTime: FeatureWorkflow<LabTaskWithAssignmentInput, RemainingTimeRaw, RemainingTimeView>;
-  readonly startSsh: FeatureWorkflow<StartLabSshInput, StartSshRaw, StartSshView>;
+  readonly getLogs: FeatureWorkflow<LabLogsInput, LogOutputRaw, LabLogsView, LabAssignmentError>;
+  readonly commitFiles: FeatureWorkflow<
+    LabEnvironmentInput,
+    SimpleTaskRaw,
+    SimpleTaskView<"commit">,
+    LabAssignmentError
+  >;
+  readonly pullFiles: FeatureWorkflow<LabEnvironmentInput, SimpleTaskRaw, SimpleTaskView<"pull">, LabAssignmentError>;
+  readonly getRemainingTime: FeatureWorkflow<
+    LabTaskWithAssignmentInput,
+    RemainingTimeRaw,
+    RemainingTimeView,
+    LabAssignmentError
+  >;
+  readonly startSsh: FeatureWorkflow<StartLabSshInput, StartSshRaw, StartSshView, LabAssignmentError>;
 };
 
 export class LabAssignmentFeature extends Context.Service<LabAssignmentFeature, LabAssignmentFeatureShape>()(
@@ -760,42 +805,37 @@ export class LabAssignmentFeature extends Context.Service<LabAssignmentFeature, 
           return yield* failInput("Poll limit must be greater than or equal to 1.");
         }
 
-        let lastResponse: GameStatusRaw | null = null;
+        const onRunning = input.onRunning;
+        const attempts = yield* Ref.make(0);
+        const fetchStatus = educoder.Task.gameStatus(
+          makeStatusRequest({
+            taskId: input.taskId,
+            homeworkId: input.homeworkId,
+            login: input.login,
+            secKey: input.secKey,
+            challengeId: input.challengeId,
+            resubmit: input.resubmit,
+            timeOut: input.timeOut,
+            port: input.port,
+            subjectId: input.subjectId,
+          }),
+        ).pipe(
+          Effect.tap((response) =>
+            onRunning === undefined || !isRunningStatusResponse(response)
+              ? Effect.void
+              : Ref.updateAndGet(attempts, (n) => n + 1).pipe(
+                  Effect.flatMap((attempt) => onRunning({ attempt, limit: input.limit, response })),
+                ),
+          ),
+        );
 
-        for (let attempt = 1; attempt <= input.limit; attempt += 1) {
-          const response = yield* educoder.Task.gameStatus(
-            makeStatusRequest({
-              taskId: input.taskId,
-              homeworkId: input.homeworkId,
-              login: input.login,
-              secKey: input.secKey,
-              challengeId: input.challengeId,
-              resubmit: input.resubmit,
-              timeOut: input.timeOut,
-              port: input.port,
-              subjectId: input.subjectId,
-            }),
-          );
-          lastResponse = response;
-
-          if (!isRunningStatusResponse(response)) {
-            return response;
-          }
-
-          if (input.onRunning !== undefined) {
-            yield* input.onRunning({ attempt, limit: input.limit, response });
-          }
-
-          if (attempt < input.limit) {
-            yield* Effect.sleep(`${input.interval} seconds`);
-          }
-        }
-
-        if (lastResponse === null) {
-          return yield* failInput("Poll limit must be greater than or equal to 1.");
-        }
-
-        return lastResponse;
+        return yield* fetchStatus.pipe(
+          Effect.repeat({
+            while: isRunningStatusResponse,
+            schedule: Schedule.spaced(`${input.interval} seconds`),
+            times: input.limit - 1,
+          }),
+        );
       });
 
       const list: LabAssignmentFeatureShape["list"] = Effect.fn("features.assignments.labs.list")(function* (input) {
@@ -1516,7 +1556,7 @@ const renderLearningContent = Effect.fn("features.assignments.labs.renderLearnin
   return formatLearningContent(markdown);
 });
 
-const getTaskChoices = (task: TaskInfoRaw) => [...(task.chooses ?? [])].sort((a, b) => a.position - b.position);
+const getTaskChoices = (task: TaskInfoRaw) => (task.chooses ?? []).toSorted((a, b) => a.position - b.position);
 
 const optionLabel = (position: number) =>
   Number.isInteger(position) && position >= 0 && position < 26 ? String.fromCharCode(65 + position) : String(position);
@@ -1612,20 +1652,26 @@ const formatChooseBuildResponse = (resolved: ResolveLabTaskView, task: TaskInfoR
   };
 };
 
-const parseChoiceAnswerInput = (value: string): ObjectiveAnswer => {
+const StringArrayFromJson = Schema.fromJsonString(Schema.Array(Schema.String));
+
+const parseChoiceAnswerInput = (
+  value: string,
+  position: number,
+): Effect.Effect<ObjectiveAnswer, AssignmentInputError> => {
   const trimmed = value.trim();
 
   if (!trimmed.startsWith("[")) {
-    return value;
+    return Effect.succeed(value);
   }
 
-  const parsed: unknown = JSON.parse(trimmed);
-
-  if (Array.isArray(parsed) && parsed.every((item) => typeof item === "string")) {
-    return parsed;
-  }
-
-  throw new Error("answer JSON arrays must contain only strings");
+  return Schema.decodeEffect(StringArrayFromJson)(trimmed).pipe(
+    Effect.mapError(
+      () =>
+        new AssignmentInputError({
+          message: `Invalid answer for question ${position}: answer JSON arrays must contain only strings`,
+        }),
+    ),
+  );
 };
 
 const normalizeChoiceAnswers = Effect.fn("features.assignments.labs.normalizeChoiceAnswers")(function* (input: {
@@ -1647,13 +1693,7 @@ const normalizeChoiceAnswers = Effect.fn("features.assignments.labs.normalizeCho
   for (let index = 0; index < choices.length; index += 1) {
     const choice = choices[index]!;
     const rawAnswer = input.answers[index]!;
-    let parsed: ObjectiveAnswer;
-
-    try {
-      parsed = parseChoiceAnswerInput(rawAnswer);
-    } catch (error) {
-      return yield* failInput(`Invalid answer for question ${choice.position}: ${String(error)}`);
-    }
+    const parsed = yield* parseChoiceAnswerInput(rawAnswer, choice.position);
 
     if (choice.question_type === 3) {
       if (typeof parsed !== "string") {

@@ -1,24 +1,24 @@
 import { Console, Effect } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import { AssignmentIdArgument, ChallengeId, ChallengeIndex, CourseId } from "../../flags.js";
 import { renderChoiceSubmit } from "../../render.js";
 import { optionToUndefined, printJson } from "../../shared.js";
 
-const Answer = Flag.string("answer").pipe(
+const Answer = Flag.String("answer").pipe(
   Flag.withDescription(
     "Answer in question order. Repeat once per question; use a JSON string array for multi-blank answers.",
   ),
   Flag.atLeast(1),
 );
 
-const OptionalQuestionId = Flag.string("question-id").pipe(
+const OptionalQuestionId = Flag.String("question-id").pipe(
   Flag.withDescription("Optional Educoder question ID for passthrough submissions."),
   Flag.optional,
 );
 
-const OptionalCompetitionEntryId = Flag.string("competition-entry-id").pipe(
+const OptionalCompetitionEntryId = Flag.String("competition-entry-id").pipe(
   Flag.withDescription("Optional Educoder competition entry ID for passthrough submissions."),
   Flag.optional,
 );
@@ -31,13 +31,16 @@ export const Choose = Command.make(
     challengeIndex: ChallengeIndex,
     challengeId: ChallengeId,
     answer: Answer,
-    subjectId: Flag.string("subject-id").pipe(
+    subjectId: Flag.String("subject-id").pipe(
       Flag.withDescription("Optional Educoder subject ID for passthrough submissions."),
       Flag.withDefault(""),
     ),
     questionId: OptionalQuestionId,
     competitionEntryId: OptionalCompetitionEntryId,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw objective-question submit response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw objective-question submit response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.choose")(function* (input) {
     const labAssignmentFeature = yield* LabAssignmentFeature;

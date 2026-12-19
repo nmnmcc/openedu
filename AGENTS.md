@@ -70,6 +70,6 @@
 
 ### 验证要求
 
-- 修改 TypeScript 代码后至少运行 `yarn check`。
-- 修改构建、入口或跨模块类型后运行 `yarn build`。
-- 格式化使用 `yarn prettier --write <files>`，不要引入与现有 Prettier 配置冲突的格式。
+- 修改 TypeScript 代码后至少运行 `pnpm check`（含 `oxfmt --check`、`oxlint`、`effect-tsgo tsc`）。
+- 修改构建、入口或跨模块类型后运行 `pnpm build`。
+- 格式化使用 `pnpm fmt`，修复 lint 使用 `pnpm lint:fix`。

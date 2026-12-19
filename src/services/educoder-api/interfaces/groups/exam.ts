@@ -1,8 +1,8 @@
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 const StringValue = Schema.String;
-const IdFromString = Schema.NumberFromString.pipe(Schema.check(Schema.isInt()));
+const IdFromString = Schema.FiniteFromString.pipe(Schema.check(Schema.isInt()));
 const ExamQuery = {
   coursesId: StringValue,
   categoryId: IdFromString,

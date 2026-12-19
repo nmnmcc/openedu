@@ -1,35 +1,43 @@
 import { Console, Effect, Option } from "effect";
-import { Argument, Command, Flag } from "effect/unstable/cli";
+import { Argument, Command, Flag } from "effect/cli";
 
-import { PracticeFilterChoices, PracticeLanguageChoices, ProblemFeature } from "../services/features/problem.js";
+import {
+  PracticeFilterChoices,
+  PracticeInputError,
+  PracticeLanguageChoices,
+  ProblemFeature,
+} from "../services/features/problem.js";
 import { record, renderDetails, renderFields, renderListedCount, renderTable } from "./shared/output.js";
 import { readStdinText } from "./shared/stdin.js";
 
-const ProblemIdentifier = Argument.string("identifier").pipe(
+const ProblemIdentifier = Argument.String("identifier").pipe(
   Argument.withDescription("Problem identifier shown by `problems list`, such as efjwgtb8."),
 );
-const Workspace = Argument.string("workspace").pipe(
+const Workspace = Argument.String("workspace").pipe(
   Argument.withDescription("Workspace identifier returned by `problems start`."),
 );
-const OptionalLogin = Flag.string("login").pipe(
+const OptionalLogin = Flag.String("login").pipe(
   Flag.withDescription("Educoder login slug to use instead of the current user."),
   Flag.optional,
 );
-const Language = Flag.choice("language", PracticeLanguageChoices).pipe(
+const Language = Flag.Literals("language", PracticeLanguageChoices).pipe(
   Flag.withDescription("Source language: C, C++, Java, or Python."),
   Flag.withDefault("C++"),
   Flag.withAlias("g"),
 );
-const CodeContent = Flag.string("content").pipe(Flag.withDescription("Inline source code to upload."), Flag.optional);
-const CodeStdin = Flag.boolean("stdin").pipe(Flag.withDescription("Read source code from standard input."));
+const CodeContent = Flag.String("content").pipe(Flag.withDescription("Inline source code to upload."), Flag.optional);
+const CodeStdin = Flag.Boolean("stdin").pipe(
+  Flag.withDescription("Read source code from standard input."),
+  Flag.withDefault(false),
+);
 const PositiveInteger = (name: string) =>
-  Flag.integer(name).pipe(
+  Flag.Int(name).pipe(
     Flag.filter(
       (value) => value >= 1,
       (value) => `${name} must be greater than or equal to 1, got ${value}`,
     ),
   );
-const Sources = Flag.integer("source").pipe(
+const Sources = Flag.Int("source").pipe(
   Flag.withDescription("Filter by source discipline ID from `problems sources`. Repeat to select multiple sources."),
   Flag.withAlias("s"),
   Flag.atLeast(0),
@@ -37,14 +45,14 @@ const Sources = Flag.integer("source").pipe(
 
 const printJson = (value: unknown) => Console.log(JSON.stringify(value, null, 2));
 
-const optionalValue = <A>(value: Option.Option<A>): A | undefined => (Option.isSome(value) ? value.value : undefined);
+const optionalValue = Option.getOrUndefined;
 
 const readCode = Effect.fn("problems.readCode")(function* (input: {
   readonly content: Option.Option<string>;
   readonly stdin: boolean;
 }) {
   if (Option.isSome(input.content) && input.stdin) {
-    return yield* Effect.fail("Use only one of --content or --stdin." as const);
+    return yield* new PracticeInputError({ message: "Use only one of --content or --stdin." });
   }
 
   if (Option.isSome(input.content)) {
@@ -52,10 +60,10 @@ const readCode = Effect.fn("problems.readCode")(function* (input: {
   }
 
   if (input.stdin) {
-    return yield* readStdinText((message) => String(message));
+    return yield* readStdinText((message) => new PracticeInputError({ message: String(message) }));
   }
 
-  return yield* Effect.fail("Provide source code with --content or --stdin." as const);
+  return yield* new PracticeInputError({ message: "Provide source code with --content or --stdin." });
 });
 
 const renderProblemList = (view: unknown) => {
@@ -106,14 +114,17 @@ const List = Command.make(
   {
     page: PositiveInteger("page").pipe(Flag.withDescription("Page number to fetch."), Flag.withDefault(1)),
     perPage: PositiveInteger("per-page").pipe(Flag.withDescription("Problems per page."), Flag.withDefault(30)),
-    search: Flag.string("search").pipe(Flag.withDescription("Search problem names."), Flag.withDefault("")),
-    filter: Flag.choice("filter", PracticeFilterChoices).pipe(
+    search: Flag.String("search").pipe(Flag.withDescription("Search problem names."), Flag.withDefault("")),
+    filter: Flag.Literals("filter", PracticeFilterChoices).pipe(
       Flag.withDescription("Problem visibility filter: public, mine, or all."),
       Flag.withDefault("public"),
     ),
     source: Sources,
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw problem list as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw problem list as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.list")(function* (input) {
     const problemFeature = yield* ProblemFeature;
@@ -154,7 +165,10 @@ const Disciplines = Command.make(
   "disciplines",
   {
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw discipline list as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw discipline list as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.disciplines")(function* (input) {
     const problemFeature = yield* ProblemFeature;
@@ -178,7 +192,10 @@ const SourcesCommand = Command.make(
   "sources",
   {
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw source list as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw source list as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.sources")(function* (input) {
     const problemFeature = yield* ProblemFeature;
@@ -208,7 +225,10 @@ const Start = Command.make(
   {
     identifier: ProblemIdentifier,
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw start response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw start response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.start")(function* (input) {
     const problemFeature = yield* ProblemFeature;
@@ -235,12 +255,16 @@ const Info = Command.make(
   "info",
   {
     identifier: ProblemIdentifier,
-    workspace: Flag.boolean("workspace").pipe(
+    workspace: Flag.Boolean("workspace").pipe(
       Flag.withDescription("Treat the argument as a workspace identifier (from `start`) instead of a problem ID."),
       Flag.withAlias("w"),
+      Flag.withDefault(false),
     ),
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw problem detail as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw problem detail as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.info")(function* (input) {
     const problemFeature = yield* ProblemFeature;
@@ -280,7 +304,10 @@ const Code = Command.make(
   {
     workspace: Workspace,
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw initial codes response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw initial codes response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.code")(function* (input) {
     const problemFeature = yield* ProblemFeature;
@@ -307,12 +334,15 @@ const Debug = Command.make(
   "debug",
   {
     workspace: Workspace,
-    input: Argument.string("input").pipe(Argument.withDescription("Standard input to feed the program.")),
+    input: Argument.String("input").pipe(Argument.withDescription("Standard input to feed the program.")),
     content: CodeContent,
     stdin: CodeStdin,
     language: Language,
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw debug result as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw debug result as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.debug")(function* (input) {
     const code = yield* readCode({
@@ -357,7 +387,10 @@ const Submit = Command.make(
     stdin: CodeStdin,
     language: Language,
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw submit result as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw submit result as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.submit")(function* (input) {
     const code = yield* readCode({
@@ -400,7 +433,10 @@ const Records = Command.make(
     page: PositiveInteger("page").pipe(Flag.withDescription("Page number to fetch."), Flag.withDefault(1)),
     limit: PositiveInteger("limit").pipe(Flag.withDescription("Records per page."), Flag.withDefault(15)),
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw submit records as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw submit records as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("problems.records")(function* (input) {
     const problemFeature = yield* ProblemFeature;

@@ -1,8 +1,8 @@
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 const StringValue = Schema.String;
-const IdFromString = Schema.NumberFromString.pipe(Schema.check(Schema.isInt()));
+const IdFromString = Schema.FiniteFromString.pipe(Schema.check(Schema.isInt()));
 const TaskOperation = Schema.Tuple([
   Schema.String,
   Schema.String,
@@ -259,7 +259,7 @@ export const Course = HttpApiGroup.make("Course")
         teacher_count: Schema.Int,
         student_count: Schema.Int,
         course_group_count: Schema.Int,
-        credit: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+        credit: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
         course_id: Schema.Int,
         class_period: Schema.Int,
         course_end: Schema.Boolean,

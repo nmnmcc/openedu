@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 import { Console, Effect, Option } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import {
   DefaultLabSshTemplate,
@@ -63,17 +63,21 @@ export const Ssh = Command.make(
     challengeId: ChallengeId,
     envId: EnvironmentId,
     tabType: TerminalTabType,
-    template: Flag.string("template").pipe(
+    template: Flag.String("template").pipe(
       Flag.withDescription("Mustache template rendered with SSH connection fields."),
       Flag.optional,
     ),
-    templateFile: Flag.path("template-file", { pathType: "file", mustExist: true }).pipe(
+    templateFile: Flag.Path("template-file", { pathType: "file", mustExist: true }).pipe(
       Flag.withDescription("Read the Mustache template from a local file."),
       Flag.optional,
     ),
-    stdin: Flag.boolean("stdin").pipe(Flag.withDescription("Read the Mustache template from standard input.")),
-    json: Flag.boolean("json").pipe(
+    stdin: Flag.Boolean("stdin").pipe(
+      Flag.withDescription("Read the Mustache template from standard input."),
+      Flag.withDefault(false),
+    ),
+    json: Flag.Boolean("json").pipe(
       Flag.withDescription("Print the raw SSH start response as JSON instead of rendering a template."),
+      Flag.withDefault(false),
     ),
   },
   Effect.fn("assignments.labs.ssh")(function* (input) {

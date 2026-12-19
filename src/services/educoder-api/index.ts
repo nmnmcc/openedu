@@ -1,6 +1,6 @@
 import { Cause, Context, Data, Effect, Layer, Optic, Ref, Schema } from "effect";
-import { Cookies, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/unstable/http";
-import { HttpApiClient } from "effect/unstable/httpapi";
+import { Cookies, HttpClient, type HttpClientError, HttpClientRequest, type HttpClientResponse } from "effect/http";
+import { HttpApiClient } from "effect/http-api";
 
 import { AppConfig, type AppConfigState } from "../config/index.js";
 import { makeEducoderHeaders } from "./headers.js";
@@ -85,7 +85,9 @@ const makeSchemaErrorMessage = (rawResponse: EducoderApiRawResponse, schemaError
     schemaError.message,
   ].join("\n");
 
-const transformSchemaError = (effect: Effect.Effect<unknown, unknown, unknown>) =>
+const transformSchemaError = <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+): Effect.Effect<A, E | EducoderApiSchemaError | HttpClientError.HttpClientError, R> =>
   Effect.catchCause(effect, (cause) => {
     const schemaError = findSchemaError(cause);
 
@@ -93,23 +95,22 @@ const transformSchemaError = (effect: Effect.Effect<unknown, unknown, unknown>) 
       return Effect.failCause(cause);
     }
 
-    return LastEducoderResponse.use((response) =>
-      response === undefined
-        ? Effect.failCause(cause)
-        : response.text.pipe(
-            Effect.flatMap((body) => {
-              const rawResponse = makeRawResponse(response, body);
+    return Effect.gen(function* () {
+      const response = yield* LastEducoderResponse;
 
-              return Effect.fail(
-                new EducoderApiSchemaError({
-                  message: makeSchemaErrorMessage(rawResponse, schemaError),
-                  cause: schemaError,
-                  rawResponse,
-                }),
-              );
-            }),
-          ),
-    );
+      if (response === undefined) {
+        return yield* Effect.failCause(cause);
+      }
+
+      const body = yield* response.text;
+      const rawResponse = makeRawResponse(response, body);
+
+      return yield* new EducoderApiSchemaError({
+        message: makeSchemaErrorMessage(rawResponse, schemaError),
+        cause: schemaError,
+        rawResponse,
+      });
+    });
   });
 
 export class EducoderApi extends Context.Service<EducoderApi>()("open-educoder/services/educoder-api/EducoderApi", {
@@ -117,12 +118,14 @@ export class EducoderApi extends Context.Service<EducoderApi>()("open-educoder/s
     Effect.gen(function* () {
       const appConfig = yield* AppConfig;
       const httpClient = yield* HttpClient.HttpClient;
-      const cookiesRef = yield* Ref.make(config.account[account]?.cookies ?? Cookies.empty);
+      const cookiesRef = yield* Ref.make<ReadonlyArray<Cookies.Cookie>>(config.account[account]?.cookies.cookies ?? []);
       const refreshStoredCookies = (responseCookies: Cookies.Cookies) =>
         Cookies.isEmpty(responseCookies)
           ? Effect.void
           : Ref.get(cookiesRef).pipe(
-              Effect.flatMap((cookies) => appConfig.update((state) => replaceAccountCookies(state, account, cookies))),
+              Effect.flatMap((stored) =>
+                appConfig.update((state) => replaceAccountCookies(state, account, Cookies.fromIterable(stored))),
+              ),
             );
       const educoderHttpClient = httpClient.pipe(
         HttpClient.withCookiesRef(cookiesRef),
@@ -134,8 +137,8 @@ export class EducoderApi extends Context.Service<EducoderApi>()("open-educoder/s
         ),
         HttpClient.mapRequestEffect((request) =>
           Ref.get(cookiesRef).pipe(
-            Effect.map((cookies) =>
-              HttpClientRequest.setHeaders(request, makeEducoderHeaders(request.method, cookies)),
+            Effect.map((stored) =>
+              HttpClientRequest.setHeaders(request, makeEducoderHeaders(request.method, Cookies.fromIterable(stored))),
             ),
           ),
         ),

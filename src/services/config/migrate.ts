@@ -1,10 +1,11 @@
-import { Data, Effect, Exit, Schema } from "effect";
+import { Effect, Exit, Schema } from "effect";
 
-import type { Version } from "./schema/version.js";
+import type { BaseVersion, MigratedVersion } from "./schema/version.js";
 
-export class MigrateError extends Data.TaggedError("MigrateError")<{}> {}
-
-export const migrate = (data: unknown, version: Version): Effect.Effect<{}, MigrateError> =>
+export const migrate = <S extends Schema.Codec<any, any>>(
+  data: unknown,
+  version: BaseVersion<S> | MigratedVersion<any, S>,
+): Effect.Effect<S["Type"]> =>
   Effect.gen(function* () {
     const codec = Schema.toCodecJson(version.schema);
     const exit = Schema.decodeUnknownExit(codec)(data);
@@ -13,7 +14,7 @@ export const migrate = (data: unknown, version: Version): Effect.Effect<{}, Migr
       return exit.value;
     }
 
-    if (version.from) {
+    if ("migrate" in version) {
       const migrated = yield* migrate(data, version.from);
 
       return version.migrate(migrated);

@@ -1,4 +1,4 @@
-import { Command } from "effect/unstable/cli";
+import { Command } from "effect/cli";
 
 import { Common } from "./common/index.js";
 import { Labs } from "./labs/index.js";

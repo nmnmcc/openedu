@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 const StringValue = Schema.String;
 
@@ -129,8 +129,8 @@ const TaskGame = Schema.Struct({
   myshixun_id: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   challenge_id: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   status: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
-  final_score: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  cost_time: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  final_score: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  cost_time: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
 });
 
 /*
@@ -151,7 +151,7 @@ const TaskChallenge = Schema.Struct({
   position: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   subject: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   task_pass: Schema.optionalKey(Schema.NullishOr(Schema.String)),
-  score: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  score: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   path: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   difficulty: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   exec_time: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
@@ -237,9 +237,9 @@ const TaskTestSet = Schema.Struct({
   result: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
   is_public: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
   matchRule: Schema.optionalKey(Schema.NullishOr(Schema.String)),
-  compile_success: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  ts_mem: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  ts_time: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  compile_success: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  ts_mem: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  ts_time: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
 });
 
 /*
@@ -463,7 +463,7 @@ Sample: POST /api/tasks/a4pem8lvfqgx/choose_build.json
 }
 */
 const ChooseBuildResponse = Schema.Struct({
-  grade: Schema.Number,
+  grade: Schema.Finite,
   gold: Schema.Int,
   experience: Schema.Int,
   challenge_chooses_count: Schema.Int,
@@ -501,7 +501,7 @@ Sample: GET /api/tasks/sflmr2fxi4wn/game_status.json
 */
 const GameStatusResultResponse = Schema.Struct({
   status: Schema.Int,
-  grade: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  grade: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   gold: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   experience: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   position: Schema.optionalKey(Schema.NullishOr(Schema.Int)),

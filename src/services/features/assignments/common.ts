@@ -2,12 +2,12 @@ import { Buffer } from "node:buffer";
 import { createDecipheriv, createHash, createHmac, randomUUID } from "node:crypto";
 import path from "node:path";
 
-import { Context, Effect, FileSystem, Layer } from "effect";
-import { HttpBody, HttpClient, HttpClientResponse } from "effect/unstable/http";
+import { Context, Effect, FileSystem, Layer, Schema } from "effect";
+import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
 
 import { AppContext } from "../../context/index.js";
 import { EducoderApi } from "../../educoder-api/index.js";
-import { type EducoderApiResponse, type FeatureWorkflow } from "../shared.js";
+import { type EducoderApiError, type EducoderApiResponse, type FeatureWorkflow } from "../shared.js";
 import {
   AssignmentInputError,
   type AssignmentSortBy,
@@ -17,7 +17,7 @@ import {
   formatLabels,
 } from "./shared.js";
 
-const resolveCategoryId = (homeworkId: string, categoryId?: string | undefined) => categoryId ?? homeworkId;
+const resolveCategoryId = (homeworkId: string, categoryId?: string) => categoryId ?? homeworkId;
 const AttachmentTokenKey = "bf3c199c2470cb477d907b1e0917c17b";
 const AttachmentTokenIv = "5183666c72eec9e4";
 const OssUserAgent = "aliyun-sdk-js/6.18.1 open-educoder";
@@ -38,72 +38,39 @@ type AssignmentAttachmentRaw =
   | null
   | undefined;
 
-type AttachmentUploadToken = {
-  readonly access_key_id: string;
-  readonly access_key_secret: string;
-  readonly end_point: string;
-  readonly security_token: string;
-  readonly bucket: string;
-  readonly region: string;
-  readonly callback_url: string;
-  readonly bucket_host: string;
-};
+const AttachmentUploadTokenSchema = Schema.Struct({
+  access_key_id: Schema.String,
+  access_key_secret: Schema.String,
+  end_point: Schema.String,
+  security_token: Schema.String,
+  bucket: Schema.String,
+  region: Schema.String,
+  callback_url: Schema.String,
+  bucket_host: Schema.String,
+});
 
-type AttachmentUploadRaw = {
-  readonly status: number;
-  readonly message: string;
-  readonly url: string;
-  readonly id: string;
-  readonly content_type: string;
-  readonly filename: string;
-  readonly saved_file_path: string;
-};
+type AttachmentUploadToken = typeof AttachmentUploadTokenSchema.Type;
+
+const AttachmentUploadResponseSchema = Schema.Struct({
+  status: Schema.Finite,
+  message: Schema.String,
+  url: Schema.String,
+  id: Schema.String,
+  content_type: Schema.String,
+  filename: Schema.String,
+  saved_file_path: Schema.String,
+});
+
+type AttachmentUploadRaw = typeof AttachmentUploadResponseSchema.Type;
+
+const AttachmentUploadTokenFromJson = Schema.fromJsonString(AttachmentUploadTokenSchema);
+const AttachmentUploadResponseFromJson = Schema.fromJsonString(AttachmentUploadResponseSchema);
 
 type OssQueryEntry = readonly [key: string, value?: string | undefined];
 
 type UploadedPart = {
   readonly partNumber: number;
   readonly etag: string;
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const readStringField = (record: Record<string, unknown>, field: string) => {
-  const value = record[field];
-
-  if (typeof value !== "string") {
-    throw new Error(`Expected ${field} to be a string.`);
-  }
-
-  return value;
-};
-
-const readNumberField = (record: Record<string, unknown>, field: string) => {
-  const value = record[field];
-
-  if (typeof value !== "number") {
-    throw new Error(`Expected ${field} to be a number.`);
-  }
-
-  return value;
-};
-
-const parseAttachmentUploadToken = (value: unknown): AttachmentUploadToken => {
-  if (!isRecord(value)) {
-    throw new Error("Expected decrypted upload token to be an object.");
-  }
-
-  return {
-    access_key_id: readStringField(value, "access_key_id"),
-    access_key_secret: readStringField(value, "access_key_secret"),
-    end_point: readStringField(value, "end_point"),
-    security_token: readStringField(value, "security_token"),
-    bucket: readStringField(value, "bucket"),
-    region: readStringField(value, "region"),
-    callback_url: readStringField(value, "callback_url"),
-    bucket_host: readStringField(value, "bucket_host"),
-  };
 };
 
 const decryptAttachmentToken = (encrypted: string) =>
@@ -114,17 +81,23 @@ const decryptAttachmentToken = (encrypted: string) =>
         Buffer.from(AttachmentTokenKey, "utf8"),
         Buffer.from(AttachmentTokenIv, "utf8"),
       );
-      const plaintext = Buffer.concat([decipher.update(Buffer.from(encrypted, "base64")), decipher.final()]).toString(
-        "utf8",
-      );
 
-      return parseAttachmentUploadToken(JSON.parse(plaintext));
+      return Buffer.concat([decipher.update(Buffer.from(encrypted, "base64")), decipher.final()]).toString("utf8");
     },
     catch: (error) =>
       new AssignmentInputError({
         message: `Failed to decrypt attachment upload token: ${error instanceof Error ? error.message : String(error)}`,
       }),
-  });
+  }).pipe(
+    Effect.flatMap(Schema.decodeEffect(AttachmentUploadTokenFromJson)),
+    Effect.mapError((error) =>
+      error instanceof AssignmentInputError
+        ? error
+        : new AssignmentInputError({
+            message: `Failed to decrypt attachment upload token: ${error.message}`,
+          }),
+    ),
+  );
 
 const makeDiskDirectory = (date = new Date()) =>
   `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -159,8 +132,8 @@ const makeCanonicalSubresource = (query: ReadonlyArray<OssQueryEntry>) => {
     return "";
   }
 
-  const params = [...query]
-    .sort(([left], [right]) => left.localeCompare(right))
+  const params = query
+    .toSorted(([left], [right]) => left.localeCompare(right))
     .map(([key, value]) => (value === undefined ? key : `${key}=${value}`))
     .join("&");
 
@@ -173,7 +146,7 @@ const makeCanonicalOssHeaders = (headers: Readonly<Record<string, string>>) =>
   Object.entries(headers)
     .filter(([key]) => key.toLowerCase().startsWith("x-oss-"))
     .map(([key, value]) => [key.toLowerCase(), normalizeHeaderValue(value)] as const)
-    .sort(([left], [right]) => left.localeCompare(right))
+    .toSorted(([left], [right]) => left.localeCompare(right))
     .map(([key, value]) => `${key}:${value}`)
     .join("\n");
 
@@ -215,7 +188,7 @@ const makeOssHeaders = (input: {
     "x-oss-date": date,
     "x-oss-security-token": input.token.security_token,
     "x-oss-user-agent": OssUserAgent,
-    ...(input.extraXHeaders ?? {}),
+    ...input.extraXHeaders,
   };
   const authorization = makeOssAuthorization({
     token: input.token,
@@ -331,14 +304,12 @@ const redactOssErrorBody = (text: string) =>
 
 const readResponseText = (response: HttpClientResponse.HttpClientResponse) =>
   response.text.pipe(
-    Effect.flatMap((text) =>
-      response.status >= 200 && response.status < 300
-        ? Effect.succeed(text)
-        : Effect.fail(
-            new AssignmentInputError({
-              message: `OSS request failed: ${response.status} ${response.request.method} ${response.request.url}\n${redactOssErrorBody(text)}`,
-            }),
-          ),
+    Effect.filterOrFail(
+      () => response.status >= 200 && response.status < 300,
+      (text) =>
+        new AssignmentInputError({
+          message: `OSS request failed: ${response.status} ${response.request.method} ${response.request.url}\n${redactOssErrorBody(text)}`,
+        }),
     ),
   );
 
@@ -364,31 +335,14 @@ const makeCompleteMultipartXml = (parts: ReadonlyArray<UploadedPart>) =>
   ].join("");
 
 const parseAttachmentUploadResponse = (text: string) =>
-  Effect.try({
-    try: () => {
-      const value = JSON.parse(text);
-
-      if (!isRecord(value)) {
-        throw new Error("Expected attachment callback response to be an object.");
-      }
-
-      return {
-        status: readNumberField(value, "status"),
-        message: readStringField(value, "message"),
-        url: readStringField(value, "url"),
-        id: readStringField(value, "id"),
-        content_type: readStringField(value, "content_type"),
-        filename: readStringField(value, "filename"),
-        saved_file_path: readStringField(value, "saved_file_path"),
-      } satisfies AttachmentUploadRaw;
-    },
-    catch: (error) =>
-      new AssignmentInputError({
-        message: `Failed to decode attachment upload response: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      }),
-  });
+  Schema.decodeEffect(AttachmentUploadResponseFromJson)(text).pipe(
+    Effect.mapError(
+      (error) =>
+        new AssignmentInputError({
+          message: `Failed to decode attachment upload response: ${error.message}`,
+        }),
+    ),
+  );
 
 const splitFileParts = (bytes: Uint8Array) => {
   const parts: Array<Uint8Array> = [];
@@ -902,9 +856,15 @@ export type CommonAssignmentFeatureShape = {
   readonly uploadAttachments: FeatureWorkflow<
     UploadCommonHomeworkAttachmentsInput,
     CommonHomeworkAttachmentUploadRaw,
-    CommonHomeworkAttachmentUploadView
+    CommonHomeworkAttachmentUploadView,
+    EducoderApiError | AssignmentInputError
   >;
-  readonly submit: FeatureWorkflow<SubmitCommonHomeworkInput, CommonHomeworkSubmitRaw, CommonHomeworkSubmitView>;
+  readonly submit: FeatureWorkflow<
+    SubmitCommonHomeworkInput,
+    CommonHomeworkSubmitRaw,
+    CommonHomeworkSubmitView,
+    EducoderApiError | AssignmentInputError
+  >;
   readonly getStudentWork: FeatureWorkflow<StudentWorkDetailInput, StudentWorkDetailRaw, StudentWorkDetailView>;
   readonly getSupplyAttachments: FeatureWorkflow<
     StudentWorkWithCourseInput,
@@ -996,7 +956,7 @@ export class CommonAssignmentFeature extends Context.Service<CommonAssignmentFea
           diskDirectory: string,
         ) {
           const query: ReadonlyArray<OssQueryEntry> = [["uploadId", uploadId]];
-          const xml = makeCompleteMultipartXml([...parts].sort((left, right) => left.partNumber - right.partNumber));
+          const xml = makeCompleteMultipartXml(parts.toSorted((left, right) => left.partNumber - right.partNumber));
           const contentMd5 = createHash("md5").update(xml, "utf8").digest("base64");
           const response = yield* httpClient.post(makeOssUrl(token, objectKey, query), {
             headers: makeOssHeaders({

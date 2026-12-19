@@ -1,5 +1,5 @@
 import { Console, Effect } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import { AssignmentIdArgument, ChallengeId, ChallengeIndex, CourseId } from "../../flags.js";
@@ -12,9 +12,18 @@ export const Learning = Command.make(
     homeworkId: AssignmentIdArgument,
     challengeIndex: ChallengeIndex,
     challengeId: ChallengeId,
-    markdown: Flag.boolean("markdown").pipe(Flag.withDescription("Print the original Markdown content.")),
-    text: Flag.boolean("text").pipe(Flag.withDescription("Print plain text instead of ANSI-rendered content.")),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print rendered learning content as JSON.")),
+    markdown: Flag.Boolean("markdown").pipe(
+      Flag.withDescription("Print the original Markdown content."),
+      Flag.withDefault(false),
+    ),
+    text: Flag.Boolean("text").pipe(
+      Flag.withDescription("Print plain text instead of ANSI-rendered content."),
+      Flag.withDefault(false),
+    ),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print rendered learning content as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.learning")(function* (input) {
     const labAssignmentFeature = yield* LabAssignmentFeature;

@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 
 import { Console, Effect } from "effect";
-import { Argument, Command, Flag } from "effect/unstable/cli";
+import { Argument, Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import {
@@ -60,17 +60,20 @@ export const Evaluate = Command.make(
     challengeId: RequiredChallengeId,
     secKey: SecKey.pipe(Flag.optional),
     commitId: CommitId.pipe(Flag.optional),
-    contentModified: Flag.integer("content-modified").pipe(
+    contentModified: Flag.Int("content-modified").pipe(
       Flag.withDescription("Educoder content_modified code for snapshot evaluation requests."),
       Flag.withDefault(0),
     ),
-    resubmit: Flag.string("resubmit").pipe(
+    resubmit: Flag.String("resubmit").pipe(
       Flag.withDescription("Optional Educoder resubmit token."),
       Flag.withDefault(""),
     ),
     envId: EnvironmentId,
     tabType: TabType,
-    poll: Flag.boolean("poll").pipe(Flag.withDescription("Keep checking status until a result or poll limit.")),
+    poll: Flag.Boolean("poll").pipe(
+      Flag.withDescription("Keep checking status until a result or poll limit."),
+      Flag.withDefault(false),
+    ),
     pollInterval: PositiveInteger("poll-interval").pipe(
       Flag.withDescription("Seconds between status checks when --poll is used."),
       Flag.withDefault(2),
@@ -79,7 +82,10 @@ export const Evaluate = Command.make(
       Flag.withDescription("Maximum status checks when --poll is used."),
       Flag.withDefault(20),
     ),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw evaluation response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw evaluation response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.evaluate")(function* (input) {
     const path = optionToUndefined(input.path);

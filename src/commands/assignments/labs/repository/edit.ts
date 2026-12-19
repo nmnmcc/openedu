@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import nodePath from "node:path";
 
 import { Console, Effect } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import {
@@ -115,7 +115,7 @@ const editContent = Effect.fn("assignments.labs.editContent")(function* (input: 
           content: await readFile(file, "utf8"),
         };
       } catch (error) {
-        throw new Error(`${formatUnknownError(error)}; edited file kept at ${file}`);
+        throw new Error(`${formatUnknownError(error)}; edited file kept at ${file}`, { cause: error });
       }
     },
     catch: (error) =>
@@ -138,14 +138,20 @@ export const Edit = Command.make(
     path: RepositoryPath,
     challengeIndex: ChallengeIndex,
     challengeId: ChallengeId,
-    exerciseId: Flag.string("exercise-id").pipe(
+    exerciseId: Flag.String("exercise-id").pipe(
       Flag.withDescription("Optional Educoder exercise identifier; usually leave empty."),
       Flag.withDefault(""),
     ),
-    evaluate: Flag.boolean("evaluate").pipe(Flag.withDescription("Start evaluation after saving edited content.")),
+    evaluate: Flag.Boolean("evaluate").pipe(
+      Flag.withDescription("Start evaluation after saving edited content."),
+      Flag.withDefault(false),
+    ),
     envId: EnvironmentId,
     tabType: TabType,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print edit and save results as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print edit and save results as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.edit")(function* (input) {
     const labAssignmentFeature = yield* LabAssignmentFeature;

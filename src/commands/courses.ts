@@ -1,5 +1,5 @@
 import { Console, Effect } from "effect";
-import { Argument, Command, Flag } from "effect/unstable/cli";
+import { Argument, Command, Flag } from "effect/cli";
 
 import {
   CourseFeature,
@@ -10,13 +10,13 @@ import {
 import { record, renderFields, renderListedCount, renderTable } from "./shared/output.js";
 
 const PositiveInteger = (name: string) =>
-  Flag.integer(name).pipe(
+  Flag.Int(name).pipe(
     Flag.filter(
       (value) => value >= 1,
       (value) => `${name} must be greater than or equal to 1, got ${value}`,
     ),
   );
-const CourseId = Argument.string("course-id").pipe(
+const CourseId = Argument.String("course-id").pipe(
   Argument.withDescription("Course ID shown by `courses list`, such as MOAPGNLO."),
 );
 
@@ -122,25 +122,28 @@ const renderCourseModules = (view: unknown) => {
 const List = Command.make(
   "list",
   {
-    status: Flag.choice("status", CourseStatusChoices).pipe(
+    status: Flag.Literals("status", CourseStatusChoices).pipe(
       Flag.withDescription("Course status filter: processing, end, or all."),
       Flag.withDefault("processing"),
     ),
     page: PositiveInteger("page").pipe(Flag.withDescription("Page number to fetch."), Flag.withDefault(1)),
     perPage: PositiveInteger("per-page").pipe(Flag.withDescription("Courses per page."), Flag.withDefault(15)),
-    sortBy: Flag.choice("sort-by", CourseSortByChoices).pipe(
+    sortBy: Flag.Literals("sort-by", CourseSortByChoices).pipe(
       Flag.withDescription("Field used to sort courses."),
       Flag.withDefault("updated_at"),
     ),
-    sortDirection: Flag.choice("sort-direction", SortDirectionChoices).pipe(
+    sortDirection: Flag.Literals("sort-direction", SortDirectionChoices).pipe(
       Flag.withDescription("Sort direction."),
       Flag.withDefault("desc"),
     ),
-    category: Flag.string("category").pipe(
+    category: Flag.String("category").pipe(
       Flag.withDescription("Optional Educoder course category filter."),
       Flag.withDefault(""),
     ),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw course list as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw course list as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("course.list")(function* (input) {
     const courseFeature = yield* CourseFeature;
@@ -180,7 +183,10 @@ const Info = Command.make(
   "info",
   {
     courseId: CourseId,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw course metadata as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw course metadata as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("course.info")(function* (input) {
     const courseFeature = yield* CourseFeature;
@@ -208,7 +214,10 @@ const Modules = Command.make(
   "modules",
   {
     courseId: CourseId,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw module list as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw module list as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("course.modules")(function* (input) {
     const courseFeature = yield* CourseFeature;

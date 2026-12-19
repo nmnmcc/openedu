@@ -2,7 +2,7 @@ import { Context, Data, Effect, Layer } from "effect";
 
 import { AppContext } from "../context/index.js";
 import { EducoderApi } from "../educoder-api/index.js";
-import { type EducoderApiResponse, type FeatureWorkflow } from "./shared.js";
+import { type EducoderApiError, type EducoderApiResponse, type FeatureWorkflow } from "./shared.js";
 
 export class AnswerInputError extends Data.TaggedError("AnswerInputError")<{
   readonly message: string;
@@ -241,12 +241,17 @@ type AnswerBlanksView = {
 export type ExamFeatureShape = {
   readonly parseChoiceIds: (value: string) => Effect.Effect<ReadonlyArray<number>, AnswerInputError>;
   readonly list: FeatureWorkflow<ListExamsInput, ListExamsRaw, ListExamsView>;
-  readonly getInfo: FeatureWorkflow<ExamInput, ExamInfoRaw, ExamInfoRaw>;
-  readonly start: FeatureWorkflow<ExamInput, ExamStartRaw, ExamStartRaw>;
-  readonly show: FeatureWorkflow<ShowExamInput, ExamStartRaw, ShowExamView>;
+  readonly getInfo: FeatureWorkflow<ExamInput, ExamInfoRaw, ExamInfoRaw, EducoderApiError | ExamAccessError>;
+  readonly start: FeatureWorkflow<ExamInput, ExamStartRaw, ExamStartRaw, EducoderApiError | ExamAccessError>;
+  readonly show: FeatureWorkflow<ShowExamInput, ExamStartRaw, ShowExamView, EducoderApiError | ExamAccessError>;
   readonly submit: FeatureWorkflow<SubmitExamInput, SubmitExamRaw, SubmitExamView>;
   readonly answer: FeatureWorkflow<AnswerQuestionInput, AnswerQuestionRaw, AnswerQuestionRaw>;
-  readonly answerBlanks: FeatureWorkflow<AnswerBlanksInput, AnswerBlanksRaw, AnswerBlanksView>;
+  readonly answerBlanks: FeatureWorkflow<
+    AnswerBlanksInput,
+    AnswerBlanksRaw,
+    AnswerBlanksView,
+    EducoderApiError | AnswerInputError
+  >;
 };
 
 export class ExamFeature extends Context.Service<ExamFeature, ExamFeatureShape>()(
@@ -258,7 +263,7 @@ export class ExamFeature extends Context.Service<ExamFeature, ExamFeatureShape>(
       const ctx = yield* AppContext;
       const educoder = yield* EducoderApi;
 
-      const resolveLogin = Effect.fn("features.exam.resolveLogin")(function* (login?: string | undefined) {
+      const resolveLogin = Effect.fn("features.exam.resolveLogin")(function* (login?: string) {
         if (login !== undefined) {
           return login;
         }

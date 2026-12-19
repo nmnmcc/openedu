@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import { AssignmentIdArgument, ChallengeId, ChallengeIndex, CourseId, SecKey } from "../../flags.js";
@@ -13,20 +13,23 @@ export const Status = Command.make(
     challengeIndex: ChallengeIndex,
     challengeId: ChallengeId,
     secKey: SecKey,
-    resubmit: Flag.string("resubmit").pipe(
+    resubmit: Flag.String("resubmit").pipe(
       Flag.withDescription("Optional Educoder resubmit token."),
       Flag.withDefault(""),
     ),
-    timeOut: Flag.boolean("time-out").pipe(Flag.withDescription("Request timeout status from Educoder.")),
-    port: Flag.integer("port").pipe(
-      Flag.withDescription("Runtime port used by some status checks."),
-      Flag.withDefault(0),
+    timeOut: Flag.Boolean("time-out").pipe(
+      Flag.withDescription("Request timeout status from Educoder."),
+      Flag.withDefault(false),
     ),
-    subjectId: Flag.string("subject-id").pipe(
+    port: Flag.Int("port").pipe(Flag.withDescription("Runtime port used by some status checks."), Flag.withDefault(0)),
+    subjectId: Flag.String("subject-id").pipe(
       Flag.withDescription("Optional Educoder subject ID for status checks."),
       Flag.withDefault(""),
     ),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw evaluation status as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw evaluation status as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.status")(function* (input) {
     const labAssignmentFeature = yield* LabAssignmentFeature;

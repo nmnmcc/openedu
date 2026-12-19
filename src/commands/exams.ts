@@ -1,5 +1,5 @@
 import { Console, Effect, Option } from "effect";
-import { Argument, Command, Flag } from "effect/unstable/cli";
+import { Argument, Command, Flag } from "effect/cli";
 
 import { AnswerInputError, ExamFeature } from "../services/features/exam.js";
 import {
@@ -13,21 +13,22 @@ import {
 } from "./shared/output.js";
 import { readStdinText } from "./shared/stdin.js";
 
-const CourseId = Argument.string("course-id").pipe(
+const CourseId = Argument.String("course-id").pipe(
   Argument.withDescription("Course ID shown by `courses list`, such as MOAPGNLO."),
 );
-const ExamId = Argument.integer("exam-id").pipe(Argument.withDescription("Exam ID shown by `exams list`."));
-const QuestionId = Argument.integer("question-id").pipe(Argument.withDescription("Question ID shown by `exams show`."));
-const OptionalLogin = Flag.string("login").pipe(
+const ExamId = Argument.Int("exam-id").pipe(Argument.withDescription("Exam ID shown by `exams list`."));
+const QuestionId = Argument.Int("question-id").pipe(Argument.withDescription("Question ID shown by `exams show`."));
+const OptionalLogin = Flag.String("login").pipe(
   Flag.withDescription("Educoder login slug to use instead of the current user."),
   Flag.optional,
 );
-const WithChoiceContent = Flag.boolean("with-choice-content").pipe(
+const WithChoiceContent = Flag.Boolean("with-choice-content").pipe(
   Flag.withDescription("Include full choice text when showing questions."),
   Flag.withAlias("c"),
+  Flag.withDefault(false),
 );
 const PositiveInteger = (name: string) =>
-  Flag.integer(name).pipe(
+  Flag.Int(name).pipe(
     Flag.filter(
       (value) => value >= 1,
       (value) => `${name} must be greater than or equal to 1, got ${value}`,
@@ -36,7 +37,7 @@ const PositiveInteger = (name: string) =>
 
 const printJson = (value: unknown) => Console.log(JSON.stringify(value, null, 2));
 
-const optionalValue = <A>(value: Option.Option<A>): A | undefined => (Option.isSome(value) ? value.value : undefined);
+const optionalValue = Option.getOrUndefined;
 
 const indentBlock = (value: string, indent = 2) =>
   value
@@ -152,7 +153,7 @@ const textAnswerSummary = (answersValue: unknown, blankCountValue: unknown) => {
   }
 
   const formatted = [...positions]
-    .sort((left, right) => left - right)
+    .toSorted((left, right) => left - right)
     .map((position) => `${position}:${formatValue(record(answers[String(position)])["text"])}`);
 
   return formatted.length >= 1 ? formatted.join(", ") : "-";
@@ -267,9 +268,9 @@ const List = Command.make(
     courseId: CourseId,
     page: PositiveInteger("page").pipe(Flag.withDescription("Page number to fetch."), Flag.withDefault(1)),
     limit: PositiveInteger("limit").pipe(Flag.withDescription("Exams per page."), Flag.withDefault(20)),
-    type: Flag.string("type").pipe(Flag.withDescription("Optional Educoder exam type filter."), Flag.withDefault("")),
+    type: Flag.String("type").pipe(Flag.withDescription("Optional Educoder exam type filter."), Flag.withDefault("")),
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw exam list as JSON.")),
+    json: Flag.Boolean("json").pipe(Flag.withDescription("Print the raw exam list as JSON."), Flag.withDefault(false)),
   },
   Effect.fn("exam.list")(function* (input) {
     const examFeature = yield* ExamFeature;
@@ -309,7 +310,10 @@ const Info = Command.make(
     courseId: CourseId,
     examId: ExamId,
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw exam user info as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw exam user info as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("exam.info")(function* (input) {
     const examFeature = yield* ExamFeature;
@@ -343,7 +347,10 @@ const Start = Command.make(
     courseId: CourseId,
     examId: ExamId,
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw exam start response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw exam start response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("exam.start")(function* (input) {
     const examFeature = yield* ExamFeature;
@@ -377,7 +384,10 @@ const Show = Command.make(
     courseId: CourseId,
     examId: ExamId,
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print questions and answer state as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print questions and answer state as JSON."),
+      Flag.withDefault(false),
+    ),
     withChoiceContent: WithChoiceContent,
   },
   Effect.fn("exam.show")(function* (input) {
@@ -424,7 +434,10 @@ const Submit = Command.make(
       Flag.withDescription("Educoder submit method code."),
       Flag.withDefault(1),
     ),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw submit response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw submit response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("exam.submit")(function* (input) {
     const examFeature = yield* ExamFeature;
@@ -460,9 +473,12 @@ const Single = Command.make(
   "single",
   {
     questionId: QuestionId,
-    choiceId: Argument.integer("choice-id").pipe(Argument.withDescription("Choice ID shown by `exams show`.")),
+    choiceId: Argument.Int("choice-id").pipe(Argument.withDescription("Choice ID shown by `exams show`.")),
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw answer response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw answer response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("exam.answer.single")(function* (input) {
     const examFeature = yield* ExamFeature;
@@ -494,11 +510,14 @@ const Multiple = Command.make(
   "multiple",
   {
     questionId: QuestionId,
-    choiceIds: Argument.string("choice-ids").pipe(
+    choiceIds: Argument.String("choice-ids").pipe(
       Argument.withDescription("Comma-separated choice IDs shown by `exams show`."),
     ),
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw answer response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw answer response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("exam.answer.multiple")(function* (input) {
     const examFeature = yield* ExamFeature;
@@ -532,12 +551,15 @@ const Blanks = Command.make(
   "blanks",
   {
     questionId: QuestionId,
-    answers: Argument.string("answer").pipe(
+    answers: Argument.String("answer").pipe(
       Argument.withDescription("Blank answers in order; quote answers that contain spaces."),
       Argument.variadic({ min: 1 }),
     ),
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw answer responses as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw answer responses as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("exam.answer.blanks")(function* (input) {
     const examFeature = yield* ExamFeature;
@@ -568,13 +590,19 @@ const Text = Command.make(
   "text",
   {
     questionId: QuestionId,
-    text: Argument.string("text").pipe(
+    text: Argument.String("text").pipe(
       Argument.withDescription("Answer text to save for the question."),
       Argument.optional,
     ),
-    stdin: Flag.boolean("stdin").pipe(Flag.withDescription("Read answer text from standard input.")),
+    stdin: Flag.Boolean("stdin").pipe(
+      Flag.withDescription("Read answer text from standard input."),
+      Flag.withDefault(false),
+    ),
     login: OptionalLogin,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw answer response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw answer response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("exam.answer.text")(function* (input) {
     const answerText = yield* readAnswerText({

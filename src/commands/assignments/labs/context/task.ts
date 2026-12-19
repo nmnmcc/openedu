@@ -1,5 +1,5 @@
-import { Console, Effect, Option } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Console, Effect, type Option } from "effect";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import { AssignmentIdArgument, ChallengeId, ChallengeIndex, CourseId } from "../../flags.js";
@@ -19,7 +19,10 @@ const TaskConfig = {
   homeworkId: AssignmentIdArgument,
   challengeIndex: ChallengeIndex,
   challengeId: ChallengeId,
-  json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw resolved task response as JSON.")),
+  json: Flag.Boolean("json").pipe(
+    Flag.withDescription("Print the raw resolved task response as JSON."),
+    Flag.withDefault(false),
+  ),
 };
 
 const runTask = Effect.fn("assignments.labs.task")(function* (input: TaskCommandInput) {

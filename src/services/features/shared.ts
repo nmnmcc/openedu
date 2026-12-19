@@ -1,7 +1,16 @@
-import type { Effect } from "effect";
-import type { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi";
+import type { Effect, Schema } from "effect";
+import type { HttpClientError } from "effect/http";
+import type { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import type { AppConfigError } from "../config/index.js";
+import type { EducoderApiSchemaError } from "../educoder-api/index.js";
 import type { Interfaces } from "../educoder-api/interfaces/index.js";
+
+export type EducoderApiError =
+  | AppConfigError
+  | HttpClientError.HttpClientError
+  | Schema.SchemaError
+  | EducoderApiSchemaError;
 
 export type FeatureResult<Raw, View> = {
   readonly raw: Raw;
@@ -23,11 +32,6 @@ export type EducoderApiResponse<
   EndpointIdentifier extends HttpApiEndpoint.Identifier<EducoderApiEndpoint<GroupIdentifier>>,
 > = HttpApiEndpoint.SuccessWithIdentifier<EducoderApiEndpoint<GroupIdentifier>, EndpointIdentifier>;
 
-export type FeatureWorkflow<Input, Raw, View, Error = unknown> = (
+export type FeatureWorkflow<Input, Raw, View, Error = EducoderApiError> = (
   input: Input,
 ) => Effect.Effect<FeatureResult<Raw, View>, Error>;
-
-export type FeatureWorkflowWithoutInput<Raw, View, Error = unknown> = () => Effect.Effect<
-  FeatureResult<Raw, View>,
-  Error
->;

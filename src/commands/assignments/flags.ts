@@ -1,4 +1,4 @@
-import { Argument, Flag } from "effect/unstable/cli";
+import { Argument, Flag } from "effect/cli";
 
 export const AssignmentSortByChoices = ["created_at", "updated_at", "name_pinyin", "position"] as const;
 export const SortDirectionChoices = ["desc", "asc"] as const;
@@ -9,7 +9,7 @@ export const AssignmentTypeCode = {
 } as const;
 
 export const PositiveInteger = (name: string) =>
-  Flag.integer(name).pipe(
+  Flag.Int(name).pipe(
     Flag.filter(
       (value) => value >= 1,
       (value) => `${name} must be greater than or equal to 1, got ${value}`,
@@ -17,25 +17,25 @@ export const PositiveInteger = (name: string) =>
   );
 
 export const NonEmptyStringFlag = (name: string) =>
-  Flag.string(name).pipe(
+  Flag.String(name).pipe(
     Flag.filter(
       (value) => value.length >= 1,
       (value) => `${name} must not be empty, got ${value}`,
     ),
   );
 
-export const CourseId = Argument.string("course-id").pipe(
+export const CourseId = Argument.String("course-id").pipe(
   Argument.withDescription("Course ID shown by `courses list` or `assignments list`."),
 );
-export const TaskId = Argument.string("task-id").pipe(
+export const TaskId = Argument.String("task-id").pipe(
   Argument.withDescription("Lab task ID resolved by `assignments labs task`."),
 );
-export const AssignmentIdArgument = Argument.string("assignment-id").pipe(
+export const AssignmentIdArgument = Argument.String("assignment-id").pipe(
   Argument.withDescription(
     "Assignment ID shown by `assignments list`, `assignments common list`, or `assignments labs list`.",
   ),
 );
-export const RepositoryPath = Argument.string("path").pipe(
+export const RepositoryPath = Argument.String("path").pipe(
   Argument.withDescription("Repository file path, such as case1/code.sh."),
 );
 export const ChallengeIndex = PositiveInteger("challenge-index").pipe(
@@ -61,16 +61,17 @@ export const RequiredChallengeId = PositiveInteger("challenge-id").pipe(
 export const AssignmentId = NonEmptyStringFlag("assignment-id").pipe(
   Flag.withDescription("Assignment ID shown by an assignment list command."),
 );
-export const Content = Flag.string("content").pipe(
+export const Content = Flag.String("content").pipe(
   Flag.withDescription("Inline content to upload to the repository file."),
   Flag.optional,
 );
-export const ContentFile = Flag.path("file").pipe(
+export const ContentFile = Flag.Path("file").pipe(
   Flag.withDescription("Local file whose contents should be uploaded."),
   Flag.optional,
 );
-export const ContentStdin = Flag.boolean("stdin").pipe(
+export const ContentStdin = Flag.Boolean("stdin").pipe(
   Flag.withDescription("Read upload content from standard input."),
+  Flag.withDefault(false),
 );
 export const EnvironmentId = PositiveInteger("env-id").pipe(
   Flag.withDescription("Runtime environment ID; omit to let the command resolve it when possible."),

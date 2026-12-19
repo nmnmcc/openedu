@@ -1,0 +1,41 @@
+packages:
+  - .
+
+allowBuilds:
+  esbuild: true
+
+catalog:
+  "@effect/opentelemetry": ^4.2.1
+  "@effect/platform-node": ^4.2.1
+  "@effect/tsgo": 0.78.3
+  "@opentelemetry/api": ^1.10.0
+  "@opentelemetry/resources": ^3.2.0
+  "@opentelemetry/sdk-logs": ^3.2.0
+  "@opentelemetry/sdk-metrics": ^3.2.0
+  "@opentelemetry/sdk-trace": ^3.2.0
+  "@opentelemetry/semantic-conventions": ^1.45.0
+  "@types/mustache": ^4.2.6
+  "@types/node": ^26.6.12
+  effect: ^4.2.1
+  md4x: ^0.0.30
+  mustache: ^4.2.0
+  oxfmt: ^0.83.0
+  oxlint: 1.98.0
+  oxlint-tsgolint: 7.1.2000
+  proxy-agent: ^8.0.3
+  redis: ^6.4.0
+  tsdown: ^0.23.11
+  tsx: ^4.23.16
+  typescript: 7.1.2
+
+minimumReleaseAgeExclude:
+  - "@effect/tsgo-darwin-arm64@0.78.3"
+  - "@effect/tsgo-darwin-x64@0.78.3"
+  - "@effect/tsgo-linux-arm64@0.78.3"
+  - "@effect/tsgo-linux-arm@0.78.3"
+  - "@effect/tsgo-linux-x64@0.78.3"
+  - "@effect/tsgo-win32-arm64@0.78.3"
+  - "@effect/tsgo-win32-x64@0.78.3"
+  - "@effect/tsgo@0.78.3"
+  - rolldown-plugin-dts@0.31.3
+  - tsdown@0.23.11

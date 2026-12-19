@@ -1,5 +1,5 @@
 import { Console, Effect } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import {
@@ -28,10 +28,16 @@ export const Save = Command.make(
     content: Content,
     file: ContentFile,
     stdin: ContentStdin,
-    evaluate: Flag.boolean("evaluate").pipe(Flag.withDescription("Start evaluation after saving the file.")),
+    evaluate: Flag.Boolean("evaluate").pipe(
+      Flag.withDescription("Start evaluation after saving the file."),
+      Flag.withDefault(false),
+    ),
     envId: EnvironmentId,
     tabType: TabType,
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw save response as JSON.")),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the raw save response as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.save")(function* (input) {
     yield* requireChallengeSelector({

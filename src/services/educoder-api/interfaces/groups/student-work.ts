@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 const StringValue = Schema.String;
 
@@ -84,16 +84,16 @@ const StudentWorkDetailResponse = Schema.Struct({
   work_status: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   redo_count: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   can_feedback: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
-  work_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Number]))),
-  final_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Number]))),
-  teacher_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Number]))),
-  student_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Number]))),
-  teaching_asistant_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Number]))),
-  group_leader_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Number]))),
-  late_penalty: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  absence_penalty: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  appeal_penalty: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  repeat_minus_score: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  work_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Finite]))),
+  final_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Finite]))),
+  teacher_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Finite]))),
+  student_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Finite]))),
+  teaching_asistant_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Finite]))),
+  group_leader_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Finite]))),
+  late_penalty: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  absence_penalty: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  appeal_penalty: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  repeat_minus_score: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   anonymous_comment: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
   submit_size: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   commit_count: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
@@ -137,7 +137,7 @@ Sample: GET /api/student_works/284733932/comment_list.json
 */
 const LastComment = Schema.Struct({
   last_content: Schema.optionalKey(Schema.NullishOr(Schema.String)),
-  last_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Number]))),
+  last_score: Schema.optionalKey(Schema.NullishOr(Schema.Union([Schema.String, Schema.Finite]))),
 });
 
 /*

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 const StringValue = Schema.String;
 const TaskOperation = Schema.Tuple([
@@ -147,7 +147,7 @@ const ShixunChallengeSetting = Schema.Struct({
   challenge_id: Schema.Int,
   task_operation: Schema.optionalKey(Schema.NullishOr(TaskOperation)),
   challenge_name: Schema.optionalKey(Schema.NullishOr(Schema.String)),
-  challenge_score: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  challenge_score: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   status: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   difficulty: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   knowledge_points: Schema.optionalKey(Schema.NullishOr(Schema.String)),
@@ -249,15 +249,15 @@ Sample: POST /api/homework_commons/3487339/works_list.json
 }
 */
 const WorksGroupData = Schema.Struct({
-  work_count: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  not_submitted_num: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  submitted_num: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  delayed_num: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  no_evaluate: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  evaluate: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  in_evaluate: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  review: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  under_review: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  work_count: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  not_submitted_num: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  submitted_num: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  delayed_num: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  no_evaluate: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  evaluate: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  in_evaluate: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  review: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  under_review: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
 });
 
 /*
@@ -357,7 +357,7 @@ Sample: GET /api/homework_commons/3487339/settings.json
 */
 const ScoreDetail = Schema.Struct({
   name: Schema.String,
-  score: Schema.Number,
+  score: Schema.Finite,
 });
 
 /*
@@ -432,8 +432,8 @@ const SettingsResponse = Schema.Struct({
   score_open: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
   answer_public: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
   comment_public: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
-  total_score: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  late_penalty: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  total_score: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  late_penalty: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   allow_late: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
   score_details: Schema.optionalKey(Schema.NullishOr(Schema.Array(ScoreDetail))),
   submit_num: Schema.optionalKey(Schema.NullishOr(Schema.Int)),

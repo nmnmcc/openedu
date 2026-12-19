@@ -1,5 +1,5 @@
 import { Console, Effect } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { LabAssignmentFeature } from "../../../../services/features/assignments/lab.js";
 import { AssignmentIdArgument, ChallengeId, ChallengeIndex, CourseId, RepositoryPath } from "../../flags.js";
@@ -13,12 +13,18 @@ export const Content = Command.make(
     path: RepositoryPath,
     challengeIndex: ChallengeIndex,
     challengeId: ChallengeId,
-    exerciseId: Flag.string("exercise-id").pipe(
+    exerciseId: Flag.String("exercise-id").pipe(
       Flag.withDescription("Optional Educoder exercise identifier; usually leave empty."),
       Flag.withDefault(""),
     ),
-    raw: Flag.boolean("raw").pipe(Flag.withDescription("Print raw base64 content without decoding.")),
-    json: Flag.boolean("json").pipe(Flag.withDescription("Print decoded content and metadata as JSON.")),
+    raw: Flag.Boolean("raw").pipe(
+      Flag.withDescription("Print raw base64 content without decoding."),
+      Flag.withDefault(false),
+    ),
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print decoded content and metadata as JSON."),
+      Flag.withDefault(false),
+    ),
   },
   Effect.fn("assignments.labs.content")(function* (input) {
     const labAssignmentFeature = yield* LabAssignmentFeature;

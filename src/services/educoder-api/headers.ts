@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 
-import { Cookies } from "effect/unstable/http";
+import { Option } from "effect";
+import { Cookies } from "effect/http";
 
 const EduAccessKey = "e9dd5b4322f9f7d83d009de9bfa100c3" as const;
 const EduSecretKey = "2e3da06ae26ba9f76a5d8d355746f2fe" as const;
@@ -12,20 +13,11 @@ const makeEduSignature = (method: string, timestamp: string) => {
   return createHash("md5").update(encoded).digest("hex");
 };
 
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const readCookieValue = (cookies: Cookies.Cookies, name: string) => {
-  const cookieHeader = Cookies.toCookieHeader(cookies);
-  const match = cookieHeader.match(RegExp(`(^| )${escapeRegExp(name)}=([^;]+)(;|$)`));
-
-  return match?.[2] === undefined ? null : decodeURIComponent(match[2]);
-};
-
-const makePcAuthorization = (cookies: Cookies.Cookies) => {
-  const authorization = readCookieValue(cookies, "_educoder_session");
-
-  return authorization === null || authorization === "" ? "logout" : authorization;
-};
+const makePcAuthorization = (cookies: Cookies.Cookies) =>
+  Cookies.getValue(cookies, "_educoder_session").pipe(
+    Option.filter((value) => value.length > 0),
+    Option.getOrElse(() => "logout"),
+  );
 
 export const makeEducoderHeaders = (method: string, cookies: Cookies.Cookies = Cookies.empty) => {
   const timestamp = Date.now().toString();

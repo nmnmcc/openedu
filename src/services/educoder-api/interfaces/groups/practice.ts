@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 const StringValue = Schema.String;
 
@@ -136,9 +136,9 @@ const PracticeDetail = Schema.Struct({
   id: Schema.Int,
   name: StringValue,
   difficulty: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
-  time_limit: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  time_limit: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   description: Schema.optionalKey(Schema.NullishOr(Schema.String)),
-  score: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  score: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   identifier: StringValue,
   status: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   praises_count: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
@@ -307,16 +307,16 @@ const ResultData = Schema.Struct({
   error_msg: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   input: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   output: Schema.optionalKey(Schema.NullishOr(Schema.String)),
-  execute_time: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  execute_memory: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  execute_time: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  execute_memory: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   passed: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
   input_file_url: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   output_file_url: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   is_file: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
   expected_output: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   expected_output_file_url: Schema.optionalKey(Schema.NullishOr(Schema.String)),
-  time_better_than: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  memory_better_than: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  time_better_than: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  memory_better_than: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
 });
 
 /*
@@ -354,8 +354,8 @@ const SubmitRecord = Schema.Struct({
   id: Schema.Int,
   created_at: Schema.optionalKey(Schema.NullishOr(Schema.String)),
   status: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
-  execute_time: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
-  execute_memory: Schema.optionalKey(Schema.NullishOr(Schema.Number)),
+  execute_time: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
+  execute_memory: Schema.optionalKey(Schema.NullishOr(Schema.Finite)),
   language: Schema.optionalKey(Schema.NullishOr(Schema.String)),
 });
 

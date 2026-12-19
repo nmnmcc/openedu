@@ -1,6 +1,4 @@
-import { readFile } from "node:fs/promises";
-
-import { Console, Effect, Option } from "effect";
+import { Console, Effect, FileSystem, Option } from "effect";
 
 import {
   AssignmentInputError,
@@ -48,14 +46,16 @@ export const readOptionalContent = Effect.fn("assignments.readOptionalContent")(
 
   if (Option.isSome(input.file)) {
     const file = input.file.value;
+    const fs = yield* FileSystem.FileSystem;
 
-    return yield* Effect.tryPromise({
-      try: () => readFile(file, "utf8"),
-      catch: (error) =>
-        new AssignmentInputError({
-          message: `Failed to read ${file}: ${error instanceof Error ? error.message : String(error)}`,
-        }),
-    });
+    return yield* fs.readFileString(file).pipe(
+      Effect.mapError(
+        (error) =>
+          new AssignmentInputError({
+            message: `Failed to read ${file}: ${error.message}`,
+          }),
+      ),
+    );
   }
 
   if (input.stdin) {
