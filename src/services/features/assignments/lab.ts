@@ -484,7 +484,7 @@ export class LabAssignmentFeature extends Context.Service<LabAssignmentFeature, 
       const educoder = yield* EducoderApi;
 
       const resolveCurrentUser = Effect.fn("features.assignments.labs.resolveCurrentUser")(function* () {
-        const user = yield* ctx.user;
+        const user = yield* ctx.educoderUser;
 
         return {
           login: user.login,

@@ -41,7 +41,6 @@ Use `openedu <command> --help` at any point for exact arguments, aliases, flags,
 | `openedu activities list \| info`                  | `v l \| i` | —                               | Full support (incl. AI-evaluate detail) |
 | `openedu chapters list \| tasks`                   | `k l \| t` | —                               | Full support (chapter task points)      |
 | `openedu problems ...`                             | `p`        | Full support                    | —                                       |
-| `openedu chaoxing ...`                             | `x`        | —                               | Convenience shortcuts                   |
 
 Many commands support `--json` for raw API-shaped output.
 
@@ -50,7 +49,7 @@ Many commands support `--json` for raw API-shaped output.
 - `--provider`, `-P` — Target platform (`educoder` | `chaoxing`). Defaults to the saved account's provider or infers from `--url`.
 - `--url` — Platform base URL override.
 - `--account` — Saved local account name (defaults to `"default"`).
-- `--config` — Local config directory (defaults to `~/.config/openedu`, auto-migrating `v1 -> v2 -> v3`).
+- `--config` — Local config directory (defaults to `~/.config/openedu`).
 - `--otel` — Print OpenTelemetry spans to the console.
 
 ## Development

@@ -5,7 +5,7 @@ import { AppContext } from "../../services/context/index.js";
 import { CommonAssignmentFeature } from "../../services/features/assignments/common.js";
 import { LabAssignmentFeature } from "../../services/features/assignments/lab.js";
 import { ChaoxingFeature } from "../../services/features/chaoxing.js";
-import { renderChaoxingWorks } from "../chaoxing.js";
+import { renderChaoxingWorks } from "../shared/chaoxing.js";
 import { AssignmentSortByChoices, CourseId, PositiveInteger, SortDirectionChoices } from "./flags.js";
 import { renderCommonAssignments, renderLabAssignments } from "./render.js";
 import { optionToUndefined, printJson } from "./shared.js";

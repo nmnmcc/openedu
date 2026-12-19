@@ -13,14 +13,13 @@ import {
   Semaphore,
 } from "effect";
 
-import { migrate } from "./migrate.js";
-import { latest } from "./schema/index.js";
-export { ProviderSchema, type Provider } from "./schema/index.js";
+import { AppConfigSchema, EmptyAppConfig } from "./schema/index.js";
+
+export { AppConfigSchema, EmptyAppConfig, ProviderSchema, type Provider } from "./schema/index.js";
 
 const CONFIG = "config.json";
 const SCHEMA = "./schema.json" as const;
 
-export const AppConfigSchema = latest.schema;
 const AppConfigFileSchema = Schema.Struct({
   $schema: Schema.Literal(SCHEMA),
   ...AppConfigSchema.fields,
@@ -73,7 +72,7 @@ export class AppConfig extends Context.Service<AppConfig, AppConfigShape>()("ope
     const fs = yield* FileSystem.FileSystem;
     const location = path.join(directory, CONFIG);
     const schemaLocation = path.join(directory, SCHEMA);
-    const codec = Schema.toCodecJson(latest.schema);
+    const codec = Schema.toCodecJson(AppConfigSchema);
     const fileCodec = Schema.toCodecJson(AppConfigFileSchema);
     const storeLock = yield* Semaphore.make(1);
 
@@ -84,12 +83,16 @@ export class AppConfig extends Context.Service<AppConfig, AppConfigShape>()("ope
     yield* writeJson(fs, schemaLocation, makeJsonSchema());
 
     if (!(yield* fs.exists(location))) {
-      yield* fs.writeFileString(location, "");
+      yield* writeJson(
+        fs,
+        location,
+        yield* Schema.encodeUnknownEffect(fileCodec)({ ...EmptyAppConfig, $schema: SCHEMA }),
+      );
     }
 
     const raw = yield* readJson(fs, location);
-    const migrated = yield* migrate(raw, latest);
-    const encoded = yield* Schema.encodeUnknownEffect(fileCodec)({ ...migrated, $schema: SCHEMA });
+    const state = raw === undefined ? EmptyAppConfig : yield* Schema.decodeUnknownEffect(codec)(raw);
+    const encoded = yield* Schema.encodeUnknownEffect(fileCodec)({ ...state, $schema: SCHEMA });
 
     if (!Equal.equals(raw, encoded)) {
       yield* writeJson(fs, location, encoded);
@@ -103,10 +106,10 @@ export class AppConfig extends Context.Service<AppConfig, AppConfigShape>()("ope
     const updateState = (f: (state: AppConfigState) => AppConfigState) =>
       storeLock.withPermit(
         Effect.gen(function* () {
-          const state = yield* readState;
-          const next = f(state);
+          const current = yield* readState;
+          const next = f(current);
 
-          if (!Equal.equals(next, state)) {
+          if (!Equal.equals(next, current)) {
             yield* writeState(next);
           }
 

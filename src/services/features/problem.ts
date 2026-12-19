@@ -258,7 +258,7 @@ export class ProblemFeature extends Context.Service<ProblemFeature, ProblemFeatu
           return login;
         }
 
-        const user = yield* ctx.user;
+        const user = yield* ctx.educoderUser;
 
         return user.login;
       });

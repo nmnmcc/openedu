@@ -4,7 +4,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { AppContext } from "../services/context/index.js";
 import { ChaoxingFeature } from "../services/features/chaoxing.js";
 import { AnswerInputError, ExamFeature } from "../services/features/exam.js";
-import { renderChaoxingExams } from "./chaoxing.js";
+import { renderChaoxingExams } from "./shared/chaoxing.js";
 import {
   array,
   formatValue,

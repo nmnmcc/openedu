@@ -886,7 +886,7 @@ export class CommonAssignmentFeature extends Context.Service<CommonAssignmentFea
       const httpClient = yield* HttpClient.HttpClient;
 
       const resolveLogin = Effect.fn("features.assignments.common.resolveLogin")(function* () {
-        const user = yield* ctx.user;
+        const user = yield* ctx.educoderUser;
 
         return user.login;
       });

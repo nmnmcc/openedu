@@ -20,7 +20,7 @@
 
 ### 目录边界
 
-- `src/services/config/` 只负责本地配置文件、配置 schema 和迁移（`v3` 含 `provider: "educoder" | "chaoxing"`）。
+- `src/services/config/` 只负责本地配置文件与当前 config schema（含 `provider: "educoder" | "chaoxing"`），不维护历史版本迁移。
 - `src/services/context/` 只承载一次 CLI 运行期间的运行时上下文，例如当前 `provider`、URL、account、配置快照和懒加载用户信息。
 - `src/services/providers/educoder/` 与 `src/services/providers/chaoxing/` 平等负责各平台 HTTP API client、请求头/加密/解析器和 API schema 定义，统一经由 `src/services/providers/index.ts` 导出。
 - `src/services/features/` 承载 CLI 面向用户的领域 service（例如 account、course、exam、homework、chaoxing）。Feature service 可以组合 provider client、`AppContext`、`AppConfig`，但 command 不应绕过 feature service 直接访问 provider API。

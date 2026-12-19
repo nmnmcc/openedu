@@ -9,7 +9,7 @@ import {
   CourseStatusChoices,
   SortDirectionChoices,
 } from "../services/features/course.js";
-import { renderChaoxingCourses } from "./chaoxing.js";
+import { renderChaoxingCourses } from "./shared/chaoxing.js";
 import { record, renderFields, renderListedCount, renderTable } from "./shared/output.js";
 
 const PositiveInteger = (name: string) =>

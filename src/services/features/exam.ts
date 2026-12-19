@@ -268,7 +268,7 @@ export class ExamFeature extends Context.Service<ExamFeature, ExamFeatureShape>(
           return login;
         }
 
-        const user = yield* ctx.user;
+        const user = yield* ctx.educoderUser;
 
         return user.login;
       });

@@ -151,7 +151,7 @@ const Whoami = Command.make(
       );
     }
 
-    const user = yield* ctx.user;
+    const user = yield* ctx.educoderUser;
     if (input.json) {
       return yield* Console.log(JSON.stringify(user, null, 2));
     }

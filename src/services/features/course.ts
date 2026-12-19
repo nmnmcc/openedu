@@ -117,7 +117,7 @@ export class CourseFeature extends Context.Service<CourseFeature, CourseFeatureS
       const educoder = yield* EducoderApi;
 
       const resolveLogin = Effect.fn("features.course.resolveLogin")(function* () {
-        const user = yield* ctx.user;
+        const user = yield* ctx.educoderUser;
 
         return user.login;
       });

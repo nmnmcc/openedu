@@ -1,5 +1,6 @@
 import { Context, Data, Effect, Layer } from "effect";
 
+import { AppContext } from "../context/index.js";
 import { ChaoxingApi, type ChaoxingApiError, type ChaoxingCourseRef } from "../providers/chaoxing/index.js";
 import type {
   ChaoxingActivityListResponse,
@@ -202,6 +203,7 @@ export class ChaoxingFeature extends Context.Service<ChaoxingFeature, ChaoxingFe
   public static readonly layer = Layer.effect(
     ChaoxingFeature,
     Effect.gen(function* () {
+      const ctx = yield* AppContext;
       const api = yield* ChaoxingApi;
 
       const resolveCourseRef = (
@@ -240,7 +242,7 @@ export class ChaoxingFeature extends Context.Service<ChaoxingFeature, ChaoxingFe
         });
 
       const getUser: ChaoxingFeatureShape["getUser"] = Effect.gen(function* () {
-        const raw = yield* api.getUserInfo;
+        const raw = yield* ctx.chaoxingUser;
         return {
           raw,
           view: raw.msg,
@@ -362,7 +364,7 @@ export class ChaoxingFeature extends Context.Service<ChaoxingFeature, ChaoxingFe
       const listActivities: ChaoxingFeatureShape["listActivities"] = Effect.fn("features.chaoxing.listActivities")(
         function* (input) {
           const course = yield* resolveCourseRef(input);
-          const user = yield* api.getUserInfo;
+          const user = yield* ctx.chaoxingUser;
           const raw = yield* api.listActivities({
             fid: String(user.msg.fid),
             courseId: course.courseId,

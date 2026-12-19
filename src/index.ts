@@ -13,7 +13,6 @@ import meta from "../package.json" with { type: "json" };
 import { Accounts } from "./commands/accounts.js";
 import { Activities } from "./commands/activities.js";
 import { Assignments } from "./commands/assignments/index.js";
-import { Chaoxing } from "./commands/chaoxing.js";
 import { Chapters } from "./commands/chapters.js";
 import { Courses } from "./commands/courses.js";
 import { Exams } from "./commands/exams.js";
@@ -62,18 +61,7 @@ const OpenEdu = Command.make("openedu").pipe(
       Flag.withDefault(false),
     ),
   }),
-  Command.withSubcommands([
-    Accounts,
-    Courses,
-    Assignments,
-    Exams,
-    Notices,
-    Materials,
-    Activities,
-    Chapters,
-    Problems,
-    Chaoxing,
-  ]),
+  Command.withSubcommands([Accounts, Courses, Assignments, Exams, Notices, Materials, Activities, Chapters, Problems]),
   Command.provide(({ provider: providerFlag, url, account, config: configDir, otel }) =>
     Layer.unwrap(
       Effect.gen(function* () {
@@ -96,7 +84,8 @@ const OpenEdu = Command.make("openedu").pipe(
           account,
           config,
         });
-        const user = yield* Effect.cached(educoder.User.getInfo());
+        const educoderUser = yield* Effect.cached(educoder.User.getInfo());
+        const chaoxingUser = yield* Effect.cached(chaoxing.getUserInfo);
 
         return FeatureLayer.pipe(
           Layer.provideMerge(
@@ -108,7 +97,8 @@ const OpenEdu = Command.make("openedu").pipe(
                 url: resolvedUrl,
                 account,
                 config,
-                user,
+                educoderUser,
+                chaoxingUser,
               }),
             ),
           ),
