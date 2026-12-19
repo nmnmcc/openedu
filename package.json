@@ -1,19 +1,21 @@
 {
-  "name": "open-educoder",
+  "name": "openedu",
   "version": "0.1.0",
-  "description": "Local CLI for authenticated Educoder workflows.",
+  "description": "Local CLI for authenticated Educoder and Chaoxing workflows.",
   "keywords": [
+    "chaoxing",
     "cli",
-    "educoder"
+    "educoder",
+    "openedu"
   ],
-  "homepage": "https://github.com/nmnmcc/open-educoder#readme",
+  "homepage": "https://github.com/nmnmcc/openedu#readme",
   "bugs": {
-    "url": "https://github.com/nmnmcc/open-educoder/issues"
+    "url": "https://github.com/nmnmcc/openedu/issues"
   },
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nmnmcc/open-educoder.git"
+    "url": "git+https://github.com/nmnmcc/openedu.git"
   },
   "bin": "./dist/index.mjs",
   "files": [

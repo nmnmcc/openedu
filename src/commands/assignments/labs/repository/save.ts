@@ -72,15 +72,15 @@ export const Save = Command.make(
   Command.withDescription("Save inline or local file content to a lab repository path."),
   Command.withExamples([
     {
-      command: "cat code.sh | open-educoder assignments labs save 109348 3487324 case1/code.sh --stdin",
+      command: "cat code.sh | openedu assignments labs save 109348 3487324 case1/code.sh --stdin",
       description: "Upload content read from standard input",
     },
     {
-      command: "open-educoder assignments labs save 109348 3487324 case1/code.sh --file ./code.sh",
+      command: "openedu assignments labs save 109348 3487324 case1/code.sh --file ./code.sh",
       description: "Upload local file content to a repository path",
     },
     {
-      command: 'open-educoder assignments labs save 109348 3487324 case1/code.sh --content "touch file1"',
+      command: 'openedu assignments labs save 109348 3487324 case1/code.sh --content "touch file1"',
       description: "Upload inline content directly",
     },
   ]),

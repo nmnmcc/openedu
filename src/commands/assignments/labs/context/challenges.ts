@@ -33,7 +33,7 @@ export const Challenges = Command.make(
   Command.withDescription("List challenge indexes and challenge IDs for one lab assignment."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs challenges 109348 3487324",
+      command: "openedu assignments labs challenges 109348 3487324",
       description: "List challenge IDs and indexes for one lab assignment",
     },
   ]),

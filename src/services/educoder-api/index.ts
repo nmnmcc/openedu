@@ -30,7 +30,7 @@ export class EducoderApiSchemaError extends Data.TaggedError("EducoderApiSchemaE
 
 const $account = Optic.id<AppConfigState>().key("account");
 const LastEducoderResponse = Context.Reference<HttpClientResponse.HttpClientResponse | undefined>(
-  "open-educoder/services/educoder-api/LastEducoderResponse",
+  "openedu/services/educoder-api/LastEducoderResponse",
   { defaultValue: () => undefined },
 );
 
@@ -113,7 +113,7 @@ const transformSchemaError = <A, E, R>(
     });
   });
 
-export class EducoderApi extends Context.Service<EducoderApi>()("open-educoder/services/educoder-api/EducoderApi", {
+export class EducoderApi extends Context.Service<EducoderApi>()("openedu/services/educoder-api/EducoderApi", {
   make: ({ url: baseUrl, account, config }: EducoderApiConfig) =>
     Effect.gen(function* () {
       const appConfig = yield* AppConfig;

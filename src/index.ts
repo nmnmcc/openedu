@@ -12,22 +12,38 @@ import { ProxyAgent } from "proxy-agent";
 import meta from "../package.json" with { type: "json" };
 import { Accounts } from "./commands/accounts.js";
 import { Assignments } from "./commands/assignments/index.js";
+import { Chaoxing } from "./commands/chaoxing.js";
 import { Courses } from "./commands/courses.js";
 import { Exams } from "./commands/exams.js";
 import { Problems } from "./commands/problems.js";
-import { AppConfig } from "./services/config/index.js";
+import { ChaoxingApi, DefaultChaoxingUrl } from "./services/chaoxing-api/index.js";
+import { AppConfig, type Provider } from "./services/config/index.js";
 import { AppContext } from "./services/context/index.js";
 import { EducoderApi } from "./services/educoder-api/index.js";
 import { FeatureLayer } from "./services/features/index.js";
 
 const DefaultEducoderUrl = "https://data.educoder.net" as const;
+const ProviderChoices = ["educoder", "chaoxing"] as const;
 
-const OpenEducoder = Command.make("open-educoder").pipe(
-  Command.withDescription("Run authenticated Educoder workflows from a local CLI."),
+const inferProvider = (url: string | undefined): Provider =>
+  url !== undefined && url.includes("chaoxing.com") ? "chaoxing" : "educoder";
+
+const defaultUrlForProvider = (provider: Provider): string =>
+  provider === "chaoxing" ? DefaultChaoxingUrl : DefaultEducoderUrl;
+
+const OpenEdu = Command.make("openedu").pipe(
+  Command.withDescription("Run authenticated Educoder and Chaoxing workflows from a local CLI."),
   Command.withAlias("o"),
   Command.withSharedFlags({
+    provider: Flag.Literals("provider", ProviderChoices).pipe(
+      Flag.withDescription("Target platform: educoder or chaoxing. Defaults to the saved account provider."),
+      Flag.withAlias("P"),
+      Flag.optional,
+    ),
     url: Flag.String("url").pipe(
-      Flag.withDescription("Educoder base URL to call. Defaults to the selected account URL, then data.educoder.net."),
+      Flag.withDescription(
+        "Platform base URL to call. Defaults to the selected account URL, then the provider default.",
+      ),
       Flag.optional,
     ),
     account: Flag.String("account").pipe(
@@ -35,7 +51,7 @@ const OpenEducoder = Command.make("open-educoder").pipe(
       Flag.withDefault("default"),
     ),
     config: Flag.Path("config").pipe(
-      Flag.withDescription("Path to the local open-educoder config directory."),
+      Flag.withDescription("Path to the local openedu config directory."),
       Flag.withDefault(path.join(homedir(), ".config", meta.name)),
     ),
     otel: Flag.Boolean("otel").pipe(
@@ -43,24 +59,43 @@ const OpenEducoder = Command.make("open-educoder").pipe(
       Flag.withDefault(false),
     ),
   }),
-  Command.withSubcommands([Accounts, Courses, Assignments, Exams, Problems]),
-  Command.provide(({ url, account, config: configDir, otel }) =>
+  Command.withSubcommands([Accounts, Courses, Assignments, Exams, Problems, Chaoxing]),
+  Command.provide(({ provider: providerFlag, url, account, config: configDir, otel }) =>
     Layer.unwrap(
       Effect.gen(function* () {
         const config = yield* AppConfig.use(({ read }) => read);
-        const resolvedUrl = Option.match(url, {
-          onNone: () => config.account[account]?.url.href ?? DefaultEducoderUrl,
+        const savedAccount = config.account[account];
+        const explicitUrl = Option.getOrUndefined(url);
+        const resolvedProvider = Option.match(providerFlag, {
+          onNone: () => savedAccount?.provider ?? inferProvider(explicitUrl),
           onSome: identity,
         });
+        const resolvedUrl = explicitUrl ?? savedAccount?.url.href ?? defaultUrlForProvider(resolvedProvider);
 
-        const educoder = yield* EducoderApi.make({ url: resolvedUrl, account, config });
+        const educoder = yield* EducoderApi.make({
+          url: resolvedProvider === "educoder" ? resolvedUrl : DefaultEducoderUrl,
+          account,
+          config,
+        });
+        const chaoxing = yield* ChaoxingApi.make({
+          url: resolvedProvider === "chaoxing" ? resolvedUrl : DefaultChaoxingUrl,
+          account,
+          config,
+        });
         const user = yield* Effect.cached(educoder.User.getInfo());
 
         return FeatureLayer.pipe(
           Layer.provideMerge(
             Layer.mergeAll(
               Layer.succeed(EducoderApi, educoder),
-              Layer.succeed(AppContext, { url: resolvedUrl, account, config, user }),
+              Layer.succeed(ChaoxingApi, chaoxing),
+              Layer.succeed(AppContext, {
+                provider: resolvedProvider,
+                url: resolvedUrl,
+                account,
+                config,
+                user,
+              }),
             ),
           ),
         );
@@ -78,7 +113,7 @@ const OpenEducoder = Command.make("open-educoder").pipe(
   ),
 );
 
-const program = Command.run(OpenEducoder, { version: meta.version });
+const program = Command.run(OpenEdu, { version: meta.version });
 
 const NodeLayer = Layer.mergeAll(
   NodeServices.layer,
@@ -87,4 +122,4 @@ const NodeLayer = Layer.mergeAll(
   ),
 );
 
-program.pipe(Effect.withSpan("open-educoder"), Effect.provide(NodeLayer), NodeRuntime.runMain);
+program.pipe(Effect.withSpan("openedu"), Effect.provide(NodeLayer), NodeRuntime.runMain);

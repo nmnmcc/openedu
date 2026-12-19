@@ -1,8 +1,11 @@
 import { Console, Effect } from "effect";
 import { Command, Flag } from "effect/cli";
 
+import { AppContext } from "../../services/context/index.js";
 import { CommonAssignmentFeature } from "../../services/features/assignments/common.js";
 import { LabAssignmentFeature } from "../../services/features/assignments/lab.js";
+import { ChaoxingFeature } from "../../services/features/chaoxing.js";
+import { renderChaoxingWorks } from "../chaoxing.js";
 import { AssignmentSortByChoices, CourseId, PositiveInteger, SortDirectionChoices } from "./flags.js";
 import { renderCommonAssignments, renderLabAssignments } from "./render.js";
 import { optionToUndefined, printJson } from "./shared.js";
@@ -43,6 +46,22 @@ export const List = Command.make(
     ),
   },
   Effect.fn("assignments.list")(function* (input) {
+    const ctx = yield* AppContext;
+    if (ctx.provider === "chaoxing") {
+      const chaoxingFeature = yield* ChaoxingFeature;
+      const result = yield* chaoxingFeature.listWorks({ courseId: input.courseId });
+
+      if (input.json) {
+        return yield* printJson(result.raw);
+      }
+
+      if (result.view.works.length === 0) {
+        return yield* Console.log("No assignments found.");
+      }
+
+      return yield* Console.log(renderChaoxingWorks(result.view.course.courseId, result.view.works));
+    }
+
     const commonFeature = yield* CommonAssignmentFeature;
     const labFeature = yield* LabAssignmentFeature;
     const request = {
@@ -77,11 +96,11 @@ export const List = Command.make(
   Command.withDescription("List assignments in a course and show IDs with next command templates."),
   Command.withExamples([
     {
-      command: "open-educoder assignments list 109348 --type all",
+      command: "openedu assignments list 109348 --type all",
       description: "List all assignment types and show copyable next commands",
     },
     {
-      command: "open-educoder a l 109348 --type lab --limit 5",
+      command: "openedu a l 109348 --type lab --limit 5",
       description: "List lab assignments only",
     },
   ]),

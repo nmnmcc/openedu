@@ -37,7 +37,7 @@ export const RemainingTime = Command.make(
   Command.withDescription("Show how much runtime/container time remains for a lab task."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs remaining-time 109348 3487324",
+      command: "openedu assignments labs remaining-time 109348 3487324",
       description: "Check how long the running environment is still available",
     },
   ]),

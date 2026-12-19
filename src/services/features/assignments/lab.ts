@@ -475,7 +475,7 @@ export type LabAssignmentFeatureShape = {
 };
 
 export class LabAssignmentFeature extends Context.Service<LabAssignmentFeature, LabAssignmentFeatureShape>()(
-  "open-educoder/services/features/LabAssignmentFeature",
+  "openedu/services/features/LabAssignmentFeature",
 ) {
   public static readonly layer = Layer.effect(
     LabAssignmentFeature,

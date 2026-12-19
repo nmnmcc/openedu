@@ -63,16 +63,15 @@ export const List = Command.make(
   Command.withDescription("List lab assignments in a course and show assignment IDs for lab commands."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs list 109348 --category 1213302",
+      command: "openedu assignments labs list 109348 --category 1213302",
       description: "List lab assignments in a category",
     },
     {
-      command:
-        "open-educoder assignments labs list 109348 --category 1213302 --sort-by name_pinyin --sort-direction desc",
+      command: "openedu assignments labs list 109348 --category 1213302 --sort-by name_pinyin --sort-direction desc",
       description: "Sort lab assignments by pinyin name",
     },
     {
-      command: "open-educoder assignments labs list 109348 --category 1213302 --search 123 --status 7",
+      command: "openedu assignments labs list 109348 --category 1213302 --search 123 --status 7",
       description: "Search within the selected category",
     },
   ]),

@@ -1,7 +1,10 @@
 import { Console, Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
+import { AppContext } from "../services/context/index.js";
+import { ChaoxingFeature } from "../services/features/chaoxing.js";
 import { AnswerInputError, ExamFeature } from "../services/features/exam.js";
+import { renderChaoxingExams } from "./chaoxing.js";
 import {
   array,
   formatValue,
@@ -273,6 +276,22 @@ const List = Command.make(
     json: Flag.Boolean("json").pipe(Flag.withDescription("Print the raw exam list as JSON."), Flag.withDefault(false)),
   },
   Effect.fn("exam.list")(function* (input) {
+    const ctx = yield* AppContext;
+    if (ctx.provider === "chaoxing") {
+      const chaoxingFeature = yield* ChaoxingFeature;
+      const result = yield* chaoxingFeature.listExams({ courseId: input.courseId });
+
+      if (input.json) {
+        return yield* printJson(result.raw);
+      }
+
+      if (result.view.exams.length === 0) {
+        return yield* Console.log("No exams found.");
+      }
+
+      return yield* Console.log(renderChaoxingExams(result.view.course.courseId, result.view.exams));
+    }
+
     const examFeature = yield* ExamFeature;
     const result = yield* examFeature.list({
       courseId: input.courseId,
@@ -295,9 +314,9 @@ const List = Command.make(
 ).pipe(
   Command.withDescription("List exams in a course and show the exam IDs needed by other exam commands."),
   Command.withExamples([
-    { command: "open-educoder exams list MOAPGNLO", description: "List exams by course ID" },
+    { command: "openedu exams list MOAPGNLO", description: "List exams by course ID" },
     {
-      command: "open-educoder exams list MOAPGNLO --page 1 --limit 20 --json",
+      command: "openedu exams list MOAPGNLO --page 1 --limit 20 --json",
       description: "Print the exam list in JSON",
     },
   ]),
@@ -332,9 +351,9 @@ const Info = Command.make(
 ).pipe(
   Command.withDescription("Show your current exam session state before starting or resuming."),
   Command.withExamples([
-    { command: "open-educoder exams info MOAPGNLO 198085", description: "Inspect exam user info" },
+    { command: "openedu exams info MOAPGNLO 198085", description: "Inspect exam user info" },
     {
-      command: "open-educoder exams info MOAPGNLO 198085 --login pl2kfhv6g",
+      command: "openedu exams info MOAPGNLO 198085 --login pl2kfhv6g",
       description: "Inspect using a specific login token",
     },
   ]),
@@ -369,9 +388,9 @@ const Start = Command.make(
 ).pipe(
   Command.withDescription("Start an exam attempt or resume the existing attempt."),
   Command.withExamples([
-    { command: "open-educoder exams start MOAPGNLO 198085", description: "Start or resume an exam" },
+    { command: "openedu exams start MOAPGNLO 198085", description: "Start or resume an exam" },
     {
-      command: "open-educoder exams start MOAPGNLO 198085 --login pl2kfhv6g",
+      command: "openedu exams start MOAPGNLO 198085 --login pl2kfhv6g",
       description: "Start with an explicit login token",
     },
   ]),
@@ -413,11 +432,11 @@ const Show = Command.make(
   Command.withDescription("Show question IDs, question types, scores, choices, and current selections."),
   Command.withExamples([
     {
-      command: "open-educoder exams show MOAPGNLO 198085",
+      command: "openedu exams show MOAPGNLO 198085",
       description: "Show question IDs and current answers",
     },
     {
-      command: "open-educoder exams show MOAPGNLO 198085 --with-choice-content",
+      command: "openedu exams show MOAPGNLO 198085 --with-choice-content",
       description: "Include full choice text in the output",
     },
   ]),
@@ -458,11 +477,11 @@ const Submit = Command.make(
   Command.withDescription("Submit the current exam attempt with the saved answers."),
   Command.withExamples([
     {
-      command: "open-educoder exams submit MOAPGNLO 198085",
+      command: "openedu exams submit MOAPGNLO 198085",
       description: "Submit with default commit method",
     },
     {
-      command: "open-educoder exams submit MOAPGNLO 198085 --commit-method 1 --json",
+      command: "openedu exams submit MOAPGNLO 198085 --commit-method 1 --json",
       description: "Submit and print submit-state response as JSON",
     },
   ]),
@@ -499,7 +518,7 @@ const Single = Command.make(
   Command.withDescription("Save one single-choice answer using a question ID and one choice ID."),
   Command.withExamples([
     {
-      command: "open-educoder exams answer single 12263457 35397429",
+      command: "openedu exams answer single 12263457 35397429",
       description: "Save one selected choice",
     },
   ]),
@@ -540,7 +559,7 @@ const Multiple = Command.make(
   Command.withDescription("Save one multiple-choice answer using comma-separated choice IDs."),
   Command.withExamples([
     {
-      command: "open-educoder exams answer multiple 12263483 35397470,35397469",
+      command: "openedu exams answer multiple 12263483 35397470,35397469",
       description: "Save several selected choices",
     },
   ]),
@@ -579,7 +598,7 @@ const Blanks = Command.make(
   Command.withDescription("Save ordered blank answers by sending one answer per blank position."),
   Command.withExamples([
     {
-      command: 'open-educoder exams answer blanks 687230 "data definition" "data manipulation" "data control" "query"',
+      command: 'openedu exams answer blanks 687230 "data definition" "data manipulation" "data control" "query"',
       description: "Save four blank answers in order",
     },
   ]),
@@ -627,11 +646,11 @@ const Text = Command.make(
   Command.withDescription("Save one free-text answer for a question."),
   Command.withExamples([
     {
-      command: "cat answer.md | open-educoder exams answer text 12263490 --stdin",
+      command: "cat answer.md | openedu exams answer text 12263490 --stdin",
       description: "Save text answer read from standard input",
     },
     {
-      command: 'open-educoder exams answer text 12263490 "12"',
+      command: 'openedu exams answer text 12263490 "12"',
       description: "Save text answer",
     },
   ]),
@@ -641,17 +660,17 @@ const Text = Command.make(
 const Answer = Command.make("answer").pipe(
   Command.withDescription("Save one exam answer; choose single, multiple, blanks, or text by question type."),
   Command.withExamples([
-    { command: "open-educoder exams answer single 12263457 35397429", description: "Save a single-choice answer" },
+    { command: "openedu exams answer single 12263457 35397429", description: "Save a single-choice answer" },
     {
-      command: "open-educoder exams answer multiple 12263483 35397470,35397469",
+      command: "openedu exams answer multiple 12263483 35397470,35397469",
       description: "Save a multiple-choice answer",
     },
     {
-      command: 'open-educoder exams answer blanks 687230 "data definition" "data manipulation"',
+      command: 'openedu exams answer blanks 687230 "data definition" "data manipulation"',
       description: "Save ordered blank answers",
     },
-    { command: "cat answer.md | open-educoder exams answer text 12263490 --stdin", description: "Save a text answer" },
-    { command: 'open-educoder exams answer text 12263490 "12"', description: "Save a text answer" },
+    { command: "cat answer.md | openedu exams answer text 12263490 --stdin", description: "Save a text answer" },
+    { command: 'openedu exams answer text 12263490 "12"', description: "Save a text answer" },
   ]),
   Command.withAlias("A"),
   Command.withSubcommands([Single, Multiple, Blanks, Text]),
@@ -660,13 +679,13 @@ const Answer = Command.make("answer").pipe(
 export const Exams = Command.make("exams").pipe(
   Command.withDescription("List exams, start attempts, show questions, save answers, and submit."),
   Command.withExamples([
-    { command: "open-educoder exams list MOAPGNLO", description: "List exams for a course" },
+    { command: "openedu exams list MOAPGNLO", description: "List exams for a course" },
     {
-      command: "open-educoder exams show MOAPGNLO 198085 --with-choice-content",
+      command: "openedu exams show MOAPGNLO 198085 --with-choice-content",
       description: "Display exam questions and selected choices",
     },
-    { command: "open-educoder exams answer single 12263457 35397429", description: "Save a single-choice answer" },
-    { command: "open-educoder exams submit MOAPGNLO 198085", description: "Submit an exam attempt" },
+    { command: "openedu exams answer single 12263457 35397429", description: "Save a single-choice answer" },
+    { command: "openedu exams submit MOAPGNLO 198085", description: "Submit an exam attempt" },
   ]),
   Command.withAlias("e"),
   Command.withSubcommands([List, Info, Start, Show, Submit, Answer]),

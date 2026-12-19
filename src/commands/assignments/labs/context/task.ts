@@ -45,11 +45,11 @@ export const Task = Command.make("task", TaskConfig, runTask).pipe(
   Command.withDescription("Resolve the active lab task and show task ID, challenge, repository, and runtime context."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs task 109348 3487324",
+      command: "openedu assignments labs task 109348 3487324",
       description: "Open the current lab task for one assignment",
     },
     {
-      command: "open-educoder assignments labs task 109348 3487324 --challenge-index 1",
+      command: "openedu assignments labs task 109348 3487324 --challenge-index 1",
       description: "Open one challenge by visible index",
     },
   ]),

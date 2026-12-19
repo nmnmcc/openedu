@@ -175,17 +175,17 @@ export const Evaluate = Command.make(
   Command.withDescription("Evaluate saved remote lab repository code and optionally poll for the result."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs evaluate 109348 3487324 case1/code.sh --challenge-index 1",
+      command: "openedu assignments labs evaluate 109348 3487324 case1/code.sh --challenge-index 1",
       description: "Evaluate the current remote repository file",
     },
     {
       command:
-        "open-educoder assignments labs evaluate 109348 3487324 --sec-key ypzno7qmxwjt --commit-id 6a4abf53145fe87c261681074a51a4374fbba65a",
+        "openedu assignments labs evaluate 109348 3487324 --sec-key ypzno7qmxwjt --commit-id 6a4abf53145fe87c261681074a51a4374fbba65a",
       description: "Evaluate a saved snapshot by sec key and commit id",
     },
     {
       command:
-        "open-educoder assignments labs evaluate 109348 3487324 case1/code.sh --poll --poll-interval 2 --poll-limit 20 --challenge-index 1",
+        "openedu assignments labs evaluate 109348 3487324 case1/code.sh --poll --poll-interval 2 --poll-limit 20 --challenge-index 1",
       description: "Evaluate and poll until completion",
     },
   ]),

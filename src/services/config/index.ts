@@ -15,6 +15,7 @@ import {
 
 import { migrate } from "./migrate.js";
 import { latest } from "./schema/index.js";
+export { ProviderSchema, type Provider } from "./schema/index.js";
 
 const CONFIG = "config.json";
 const SCHEMA = "./schema.json" as const;
@@ -67,7 +68,7 @@ const makeJsonSchema = () => {
   };
 };
 
-export class AppConfig extends Context.Service<AppConfig, AppConfigShape>()("open-educoder/services/config/AppConfig", {
+export class AppConfig extends Context.Service<AppConfig, AppConfigShape>()("openedu/services/config/AppConfig", {
   make: Effect.fn("services.config.make")(function* (directory: string) {
     const fs = yield* FileSystem.FileSystem;
     const location = path.join(directory, CONFIG);

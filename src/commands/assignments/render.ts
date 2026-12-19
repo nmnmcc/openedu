@@ -70,7 +70,7 @@ export const renderCommonAssignments = (courseId: string, view: unknown) => {
     "",
     renderListedCount(rows.length, "common assignment"),
     "",
-    commands([`open-educoder a c info <assignment-id>`, `open-educoder a c work ${courseId} <assignment-id>`]),
+    commands([`openedu a c info <assignment-id>`, `openedu a c work ${courseId} <assignment-id>`]),
   ].join("\n");
 };
 
@@ -104,10 +104,10 @@ export const renderLabAssignments = (courseId: string, view: unknown) => {
     renderListedCount(rows.length, "lab assignment"),
     "",
     commands([
-      `open-educoder a b challenges ${courseId} <assignment-id>`,
-      `open-educoder a b task ${courseId} <assignment-id>`,
-      `open-educoder a b learning ${courseId} <assignment-id>`,
-      `open-educoder a b content ${courseId} <assignment-id> <path>`,
+      `openedu a b challenges ${courseId} <assignment-id>`,
+      `openedu a b task ${courseId} <assignment-id>`,
+      `openedu a b learning ${courseId} <assignment-id>`,
+      `openedu a b content ${courseId} <assignment-id> <path>`,
     ]),
   ].join("\n");
 };
@@ -157,10 +157,10 @@ export const renderLabTask = (view: unknown) => {
   const challengeIndex = text(resolved["challengeIndex"]);
   const challengeFlag = challengeIndex === "-" ? "" : ` --challenge-index ${challengeIndex}`;
   const nextCommands = [
-    `open-educoder a b repository ${courseId} ${homeworkId}`,
-    `open-educoder a b learning ${courseId} ${homeworkId}${challengeFlag}`,
+    `openedu a b repository ${courseId} ${homeworkId}`,
+    `openedu a b learning ${courseId} ${homeworkId}${challengeFlag}`,
     ...(repositoryPath !== "-" && repositoryPath.length > 0
-      ? [`open-educoder a b content ${courseId} ${homeworkId} ${repositoryPath}${challengeFlag}`]
+      ? [`openedu a b content ${courseId} ${homeworkId} ${repositoryPath}${challengeFlag}`]
       : []),
   ];
 

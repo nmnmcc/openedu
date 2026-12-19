@@ -41,7 +41,7 @@ export const Logs = Command.make(
   Command.withDescription("Fetch terminal or evaluation logs from a lab runtime environment."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs logs 109348 3487324 --env-id 1128633",
+      command: "openedu assignments labs logs 109348 3487324 --env-id 1128633",
       description: "Read latest logs for an environment",
     },
   ]),

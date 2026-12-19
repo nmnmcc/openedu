@@ -46,15 +46,15 @@ export const Learning = Command.make(
   Command.withDescription("Show the learning/task description content for one lab challenge."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs learning 109348 3487324 --challenge-index 5",
+      command: "openedu assignments labs learning 109348 3487324 --challenge-index 5",
       description: "Render the fifth challenge's learning content for the terminal",
     },
     {
-      command: "open-educoder assignments labs learning 109348 3487324 --challenge-index 5 --text",
+      command: "openedu assignments labs learning 109348 3487324 --challenge-index 5 --text",
       description: "Show the fifth challenge's learning content as plain text",
     },
     {
-      command: "open-educoder assignments labs learning 109348 3487324 --challenge-index 5 --markdown",
+      command: "openedu assignments labs learning 109348 3487324 --challenge-index 5 --markdown",
       description: "Show the original Markdown learning content",
     },
   ]),

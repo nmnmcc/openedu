@@ -37,7 +37,7 @@ export const Reset = Command.make(
   Command.withDescription("Reset the lab task repository to its initial state, discarding saved edits."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs reset 109348 3487324",
+      command: "openedu assignments labs reset 109348 3487324",
       description: "Discard local edits and reset task repository",
     },
   ]),

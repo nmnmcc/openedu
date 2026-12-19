@@ -101,7 +101,7 @@ const editContent = Effect.fn("assignments.labs.editContent")(function* (input: 
 
   return yield* Effect.tryPromise({
     try: async (): Promise<EditedContent> => {
-      const directory = await mkdtemp(nodePath.join(tmpdir(), "open-educoder-edit-"));
+      const directory = await mkdtemp(nodePath.join(tmpdir(), "openedu-edit-"));
       const file = nodePath.join(directory, temporaryFilename(input.repositoryPath));
 
       try {
@@ -245,11 +245,11 @@ export const Edit = Command.make(
   Command.withDescription("Open a lab repository file in $VISUAL or $EDITOR, then save changed content back."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs edit 109348 3487324 case1/code.sh",
+      command: "openedu assignments labs edit 109348 3487324 case1/code.sh",
       description: "Edit a task file interactively and save the changes",
     },
     {
-      command: "VISUAL='code --wait' open-educoder assignments labs edit 109348 3487324 case1/code.sh",
+      command: "VISUAL='code --wait' openedu assignments labs edit 109348 3487324 case1/code.sh",
       description: "Use an editor command that blocks until saving is complete",
     },
   ]),

@@ -20,7 +20,7 @@ import {
 const resolveCategoryId = (homeworkId: string, categoryId?: string) => categoryId ?? homeworkId;
 const AttachmentTokenKey = "bf3c199c2470cb477d907b1e0917c17b";
 const AttachmentTokenIv = "5183666c72eec9e4";
-const OssUserAgent = "aliyun-sdk-js/6.18.1 open-educoder";
+const OssUserAgent = "aliyun-sdk-js/6.18.1 openedu";
 const AttachmentPartSize = 1_002_400;
 
 type AssignmentAttachmentRaw =
@@ -875,7 +875,7 @@ export type CommonAssignmentFeatureShape = {
 };
 
 export class CommonAssignmentFeature extends Context.Service<CommonAssignmentFeature, CommonAssignmentFeatureShape>()(
-  "open-educoder/services/features/CommonAssignmentFeature",
+  "openedu/services/features/CommonAssignmentFeature",
 ) {
   public static readonly layer = Layer.effect(
     CommonAssignmentFeature,

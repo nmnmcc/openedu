@@ -107,16 +107,16 @@ export const Ssh = Command.make(
   Command.withDescription("Resolve SSH connection details for a lab runtime and render a Mustache template."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs ssh 109348 3487324 --env-id 1128633",
+      command: "openedu assignments labs ssh 109348 3487324 --env-id 1128633",
       description: "Render the default SSH template for one environment",
     },
     {
       command:
-        "open-educoder assignments labs ssh 109348 3487324 --template 'sshpass -p {{password}} ssh -p {{port}} {{target}}'",
+        "openedu assignments labs ssh 109348 3487324 --template 'sshpass -p {{password}} ssh -p {{port}} {{target}}'",
       description: "Render a custom Mustache template",
     },
     {
-      command: "open-educoder assignments labs ssh 109348 3487324 --tab-type 4 --json",
+      command: "openedu assignments labs ssh 109348 3487324 --tab-type 4 --json",
       description: "Print raw SSH start details as JSON",
     },
   ]),

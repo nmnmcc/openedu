@@ -38,7 +38,7 @@ export const Passed = Command.make(
   Command.withDescription("Show the last accepted code version for one lab repository file."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs passed 109348 3487324 case1/code.sh",
+      command: "openedu assignments labs passed 109348 3487324 case1/code.sh",
       description: "Show latest passed code for one file",
     },
   ]),

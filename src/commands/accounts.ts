@@ -17,6 +17,7 @@ const renderAccounts = (view: unknown) => {
     "",
     renderTable(accounts, [
       { header: "ACCOUNT", value: (row) => row.name },
+      { header: "PROVIDER", value: (row) => row.account["provider"] },
       { header: "CURRENT", value: (row) => row.account["current"] },
       { header: "URL", value: (row) => row.account["url"] },
     ]),
@@ -45,11 +46,11 @@ const List = Command.make(
     yield* Console.log(renderAccounts(result.view));
   }),
 ).pipe(
-  Command.withDescription("List saved Educoder accounts and mark the active account."),
+  Command.withDescription("List saved accounts and mark the active account."),
   Command.withExamples([
-    { command: "open-educoder accounts list", description: "List saved accounts" },
+    { command: "openedu accounts list", description: "List saved accounts" },
     {
-      command: "open-educoder accounts list --json",
+      command: "openedu accounts list --json",
       description: "Print all accounts in machine-readable format",
     },
   ]),
@@ -60,13 +61,10 @@ const Add = Command.make(
   "add",
   {
     username: Flag.String("username").pipe(
-      Flag.withDescription("Educoder username or login account."),
+      Flag.withDescription("Username, phone number, or login account."),
       Flag.withAlias("u"),
     ),
-    password: Flag.String("password").pipe(
-      Flag.withDescription("Educoder password for the account."),
-      Flag.withAlias("p"),
-    ),
+    password: Flag.String("password").pipe(Flag.withDescription("Password for the account."), Flag.withAlias("p")),
     name: Argument.String("name").pipe(
       Argument.withDescription("Local account name to save."),
       Argument.withDefault(DefaultAccountName),
@@ -86,11 +84,11 @@ const Add = Command.make(
   Command.withDescription("Log in and save the returned session as a local account."),
   Command.withExamples([
     {
-      command: 'open-educoder accounts add --username "$EDUCODER_USERNAME" --password "$EDUCODER_PASSWORD"',
+      command: 'openedu accounts add --username "$EDUCODER_USERNAME" --password "$EDUCODER_PASSWORD"',
       description: "Create or refresh the default account",
     },
     {
-      command: 'open-educoder accounts add --username "$EDUCODER_USERNAME" --password "$EDUCODER_PASSWORD" lab',
+      command: 'openedu accounts add --username "$EDUCODER_USERNAME" --password "$EDUCODER_PASSWORD" lab',
       description: "Save another login under a custom account name",
     },
   ]),
@@ -111,21 +109,21 @@ const Remove = Command.make(
 ).pipe(
   Command.withDescription("Remove a saved account and its stored session cookies."),
   Command.withExamples([
-    { command: "open-educoder accounts remove default", description: "Delete the default account" },
-    { command: "open-educoder accounts remove lab", description: "Delete a named account" },
+    { command: "openedu accounts remove default", description: "Delete the default account" },
+    { command: "openedu accounts remove lab", description: "Delete a named account" },
   ]),
   Command.withAlias("R"),
 );
 
 export const Accounts = Command.make("accounts").pipe(
-  Command.withDescription("Add, list, and remove local Educoder accounts."),
+  Command.withDescription("Add, list, and remove local Educoder and Chaoxing accounts."),
   Command.withExamples([
-    { command: "open-educoder accounts list", description: "List saved accounts" },
+    { command: "openedu accounts list", description: "List saved accounts" },
     {
-      command: 'open-educoder accounts add --username "$EDUCODER_USERNAME" --password "$EDUCODER_PASSWORD" default',
+      command: 'openedu accounts add --username "$EDUCODER_USERNAME" --password "$EDUCODER_PASSWORD" default',
       description: "Log in and save cookies for the default account",
     },
-    { command: "open-educoder accounts remove old-account", description: "Delete a saved account" },
+    { command: "openedu accounts remove old-account", description: "Delete a saved account" },
   ]),
   Command.withAlias("u"),
   Command.withSubcommands([List, Add, Remove]),

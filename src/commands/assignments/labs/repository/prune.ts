@@ -37,7 +37,7 @@ export const Prune = Command.make(
   Command.withDescription("Ask Educoder to clean up expired repository snapshots for this task."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs prune 109348 3487324",
+      command: "openedu assignments labs prune 109348 3487324",
       description: "Clean up expired repository snapshots",
     },
   ]),

@@ -65,7 +65,7 @@ export const Choose = Command.make(
   Command.withDescription("Submit objective-question answers for one lab challenge."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs choose 109348 421759 --answer '[\"blank\"]' --answer true --answer C",
+      command: "openedu assignments labs choose 109348 421759 --answer '[\"blank\"]' --answer true --answer C",
       description: "Submit answers in the same order shown by the choices command",
     },
   ]),

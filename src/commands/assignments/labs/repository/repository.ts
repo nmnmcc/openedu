@@ -42,11 +42,11 @@ export const Repository = Command.make(
   Command.withDescription("Browse files and directories in a lab repository path."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs repository 109348 3487324",
+      command: "openedu assignments labs repository 109348 3487324",
       description: "Browse repository root entries",
     },
     {
-      command: "open-educoder assignments labs repository 109348 3487324 --path case1",
+      command: "openedu assignments labs repository 109348 3487324 --path case1",
       description: "Browse a specific repository directory",
     },
   ]),

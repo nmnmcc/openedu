@@ -150,13 +150,13 @@ const List = Command.make(
 ).pipe(
   Command.withDescription("List online judge problems with paging, search, and visibility filters."),
   Command.withExamples([
-    { command: "open-educoder problems list", description: "List public problems" },
-    { command: "open-educoder problems list --search 字符串 --per-page 50", description: "Search problems by name" },
+    { command: "openedu problems list", description: "List public problems" },
+    { command: "openedu problems list --search 字符串 --per-page 50", description: "Search problems by name" },
     {
-      command: "open-educoder problems list --source 2906 --source 2945",
+      command: "openedu problems list --source 2906 --source 2945",
       description: "Filter by multiple source disciplines (IDs from `problems sources`)",
     },
-    { command: "open-educoder problems list --filter all --json", description: "List all problems as JSON" },
+    { command: "openedu problems list --filter all --json", description: "List all problems as JSON" },
   ]),
   Command.withAlias("l"),
 );
@@ -184,7 +184,7 @@ const Disciplines = Command.make(
   }),
 ).pipe(
   Command.withDescription("List problem discipline tags and their problem counts."),
-  Command.withExamples([{ command: "open-educoder problems disciplines", description: "List discipline tags" }]),
+  Command.withExamples([{ command: "openedu problems disciplines", description: "List discipline tags" }]),
   Command.withAlias("d"),
 );
 
@@ -214,9 +214,7 @@ const SourcesCommand = Command.make(
   Command.withDescription(
     "List problem sources (题库) with their IDs and problem counts for use with `list --source`.",
   ),
-  Command.withExamples([
-    { command: "open-educoder problems sources", description: "List source disciplines and their IDs" },
-  ]),
+  Command.withExamples([{ command: "openedu problems sources", description: "List source disciplines and their IDs" }]),
   Command.withAlias("o"),
 );
 
@@ -246,7 +244,7 @@ const Start = Command.make(
 ).pipe(
   Command.withDescription("Start a problem attempt and resolve its workspace identifier for later commands."),
   Command.withExamples([
-    { command: "open-educoder problems start efjwgtb8", description: "Start a problem and print the workspace id" },
+    { command: "openedu problems start efjwgtb8", description: "Start a problem and print the workspace id" },
   ]),
   Command.withAlias("S"),
 );
@@ -288,11 +286,11 @@ const Info = Command.make(
   Command.withDescription("Show a problem's statement, sample, limits, and your last saved code."),
   Command.withExamples([
     {
-      command: "open-educoder problems info efjwgtb8",
+      command: "openedu problems info efjwgtb8",
       description: "Show problem detail by problem ID (auto-starts the attempt)",
     },
     {
-      command: "open-educoder problems info mcjpgfx83l75 --workspace",
+      command: "openedu problems info mcjpgfx83l75 --workspace",
       description: "Show problem detail for an existing workspace without starting",
     },
   ]),
@@ -324,9 +322,7 @@ const Code = Command.make(
   }),
 ).pipe(
   Command.withDescription("Show the starter code templates for each language in a workspace."),
-  Command.withExamples([
-    { command: "open-educoder problems code mcjpgfx83l75", description: "Show starter code templates" },
-  ]),
+  Command.withExamples([{ command: "openedu problems code mcjpgfx83l75", description: "Show starter code templates" }]),
   Command.withAlias("c"),
 );
 
@@ -368,11 +364,11 @@ const Debug = Command.make(
   Command.withDescription("Save code then run a one-off debug evaluation against custom input."),
   Command.withExamples([
     {
-      command: 'open-educoder problems debug mcjpgfx83l75 "3 1" --content "..." --language C++',
+      command: 'openedu problems debug mcjpgfx83l75 "3 1" --content "..." --language C++',
       description: "Debug inline code against custom input",
     },
     {
-      command: 'cat main.cpp | open-educoder problems debug mcjpgfx83l75 "3 1" --stdin',
+      command: 'cat main.cpp | openedu problems debug mcjpgfx83l75 "3 1" --stdin',
       description: "Debug code read from standard input",
     },
   ]),
@@ -415,11 +411,11 @@ const Submit = Command.make(
   Command.withDescription("Save code then submit it for official evaluation against all test cases."),
   Command.withExamples([
     {
-      command: 'open-educoder problems submit mcjpgfx83l75 --content "..." --language C++',
+      command: 'openedu problems submit mcjpgfx83l75 --content "..." --language C++',
       description: "Submit inline code for evaluation",
     },
     {
-      command: "cat main.cpp | open-educoder problems submit mcjpgfx83l75 --stdin",
+      command: "cat main.cpp | openedu problems submit mcjpgfx83l75 --stdin",
       description: "Submit code read from standard input",
     },
   ]),
@@ -455,19 +451,17 @@ const Records = Command.make(
   }),
 ).pipe(
   Command.withDescription("List your submission records for a problem workspace."),
-  Command.withExamples([
-    { command: "open-educoder problems records mcjpgfx83l75", description: "List submission records" },
-  ]),
+  Command.withExamples([{ command: "openedu problems records mcjpgfx83l75", description: "List submission records" }]),
   Command.withAlias("r"),
 );
 
 export const Problems = Command.make("problems").pipe(
   Command.withDescription("List, start, debug, and submit online judge problems."),
   Command.withExamples([
-    { command: "open-educoder problems list --search 字符串", description: "Search problems by name" },
-    { command: "open-educoder problems start efjwgtb8", description: "Start a problem and get its workspace id" },
+    { command: "openedu problems list --search 字符串", description: "Search problems by name" },
+    { command: "openedu problems start efjwgtb8", description: "Start a problem and get its workspace id" },
     {
-      command: "cat main.cpp | open-educoder problems submit mcjpgfx83l75 --stdin --language C++",
+      command: "cat main.cpp | openedu problems submit mcjpgfx83l75 --stdin --language C++",
       description: "Submit code for evaluation",
     },
   ]),

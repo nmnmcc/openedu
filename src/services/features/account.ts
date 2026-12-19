@@ -3,7 +3,8 @@ import { createCipheriv } from "node:crypto";
 import { Context, Data, Effect, Layer, Optic } from "effect";
 import { Cookies, HttpClient } from "effect/http";
 
-import { AppConfig, type AppConfigSchema } from "../config/index.js";
+import { ChaoxingApi, type ChaoxingApiError } from "../chaoxing-api/index.js";
+import { AppConfig, type AppConfigSchema, type Provider } from "../config/index.js";
 import { AppContext } from "../context/index.js";
 import { EducoderApi } from "../educoder-api/index.js";
 import { type EducoderApiError, type FeatureResult, type FeatureWorkflow } from "./shared.js";
@@ -43,6 +44,7 @@ type RemoveAccountInput = {
 type AccountListItem = {
   readonly name: string;
   readonly current: boolean;
+  readonly provider: Provider;
   readonly url: string;
 };
 
@@ -52,6 +54,7 @@ type ListAccountsView = {
     string,
     {
       readonly current: boolean;
+      readonly provider: Provider;
       readonly url: string;
     }
   >;
@@ -71,7 +74,7 @@ export type AccountFeatureShape = {
     AddAccountInput,
     AccountMutationRaw,
     AccountMutationView,
-    EducoderApiError | LoginError
+    EducoderApiError | ChaoxingApiError | LoginError
   >;
   readonly remove: FeatureWorkflow<
     RemoveAccountInput,
@@ -82,13 +85,14 @@ export type AccountFeatureShape = {
 };
 
 export class AccountFeature extends Context.Service<AccountFeature, AccountFeatureShape>()(
-  "open-educoder/services/features/AccountFeature",
+  "openedu/services/features/AccountFeature",
 ) {
   public static readonly layer = Layer.effect(
     AccountFeature,
     Effect.gen(function* () {
       const ctx = yield* AppContext;
       const educoder = yield* EducoderApi;
+      const chaoxing = yield* ChaoxingApi;
       const config = yield* AppConfig;
       const httpClient = yield* HttpClient.HttpClient;
 
@@ -98,6 +102,7 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
           .map(([name, account]) => ({
             name,
             current: name === ctx.account,
+            provider: account.provider,
             url: account.url.href,
           }));
 
@@ -110,6 +115,7 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
                 account.name,
                 {
                   current: account.current,
+                  provider: account.provider,
                   url: account.url,
                 },
               ]),
@@ -119,6 +125,39 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
       }).pipe(Effect.withSpan("features.account.list"));
 
       const add: AccountFeatureShape["add"] = Effect.fn("features.account.add")(function* (input) {
+        const $$account = $account.optionalKey(input.name);
+        const url = new URL(ctx.url);
+
+        if (ctx.provider === "chaoxing") {
+          const { response, cookies } = yield* chaoxing.login({
+            username: input.username,
+            password: input.password,
+          });
+
+          if (!response.status) {
+            return yield* new LoginError({
+              message: response.msg2 ?? response.mes ?? "Chaoxing login failed.",
+            });
+          }
+
+          yield* config.update((state) =>
+            $$account.modify((account) => ({
+              provider: "chaoxing" as const,
+              cookies: Cookies.merge(account?.cookies ?? Cookies.empty, cookies),
+              url,
+            }))(state),
+          );
+
+          return {
+            raw: {
+              status: 200,
+            },
+            view: {
+              message: `Account "${input.name}" (chaoxing) added`,
+            },
+          };
+        }
+
         const response = yield* educoder.Account.login({
           payload: {
             login: input.username,
@@ -133,11 +172,9 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
           });
         }
 
-        const $$account = $account.optionalKey(input.name);
-        const url = new URL(ctx.url);
-
         yield* config.update((state) =>
           $$account.modify((account) => ({
+            provider: "educoder" as const,
             cookies: Cookies.merge(account?.cookies ?? Cookies.empty, response.cookies),
             url,
           }))(state),
@@ -148,7 +185,7 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
             status: response.status,
           },
           view: {
-            message: `Account "${input.name}" added`,
+            message: `Account "${input.name}" (educoder) added`,
           },
         };
       });
@@ -162,6 +199,19 @@ export class AccountFeature extends Context.Service<AccountFeature, AccountFeatu
           return yield* new AccountNotFoundError({
             message: `Account "${input.name}" does not exist`,
           });
+        }
+
+        if (account.provider === "chaoxing") {
+          yield* config.update((current) => $$account.replace(undefined, current));
+
+          return {
+            raw: {
+              status: 200,
+            },
+            view: {
+              message: `Account "${input.name}" (chaoxing) removed`,
+            },
+          };
         }
 
         const accountEducoder = yield* EducoderApi.make({

@@ -63,15 +63,15 @@ export const List = Command.make(
   Command.withDescription("List common assignments in a course and show IDs for detail commands."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common list 109348 --sort-by position --sort-direction desc",
+      command: "openedu assignments common list 109348 --sort-by position --sort-direction desc",
       description: "Sort by category position and order descending",
     },
     {
-      command: "open-educoder assignments common list 109348 --sort-by updated_at --sort-direction asc --order 7",
+      command: "openedu assignments common list 109348 --sort-by updated_at --sort-direction asc --order 7",
       description: "Apply custom ordering and sorting to the assignment list",
     },
     {
-      command: "open-educoder assignments common list 109348 --search 123 --status 0",
+      command: "openedu assignments common list 109348 --search 123 --status 0",
       description: "Search assignments by keyword",
     },
   ]),

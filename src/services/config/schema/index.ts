@@ -1,3 +1,5 @@
-import { v2 } from "./versions/v2.js";
+import { v3 } from "./versions/v3.js";
 
-export const latest = v2;
+export type { Provider } from "./versions/v3.js";
+export { Provider as ProviderSchema } from "./versions/v3.js";
+export const latest = v3;

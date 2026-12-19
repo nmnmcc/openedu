@@ -245,7 +245,7 @@ export type ProblemFeatureShape = {
 };
 
 export class ProblemFeature extends Context.Service<ProblemFeature, ProblemFeatureShape>()(
-  "open-educoder/services/features/ProblemFeature",
+  "openedu/services/features/ProblemFeature",
 ) {
   public static readonly layer = Layer.effect(
     ProblemFeature,

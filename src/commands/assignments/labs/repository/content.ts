@@ -47,11 +47,11 @@ export const Content = Command.make(
   Command.withDescription("Read a lab repository file and print its decoded text content."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs content 109348 3487324 case1/code.sh",
+      command: "openedu assignments labs content 109348 3487324 case1/code.sh",
       description: "Read a task file as text",
     },
     {
-      command: "open-educoder assignments labs content 109348 3487324 case1/code.sh --raw",
+      command: "openedu assignments labs content 109348 3487324 case1/code.sh --raw",
       description: "Print raw base64 payload without decoding",
     },
   ]),

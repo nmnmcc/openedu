@@ -39,7 +39,7 @@ export const Pull = Command.make(
   Command.withDescription("Pull repository files from the selected lab runtime environment."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs pull 109348 3487324 --env-id 1128633",
+      command: "openedu assignments labs pull 109348 3487324 --env-id 1128633",
       description: "Pull files from the selected environment",
     },
   ]),

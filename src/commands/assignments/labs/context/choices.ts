@@ -37,11 +37,11 @@ export const Choices = Command.make(
   Command.withDescription("Show objective questions, options, and current answer state for one lab challenge."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs choices 109348 421759",
+      command: "openedu assignments labs choices 109348 421759",
       description: "Inspect objective questions for one lab assignment",
     },
     {
-      command: "open-educoder assignments labs choices 109348 421759 --challenge-index 1",
+      command: "openedu assignments labs choices 109348 421759 --challenge-index 1",
       description: "Inspect objective questions by challenge index",
     },
   ]),

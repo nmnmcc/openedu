@@ -51,11 +51,11 @@ export const Status = Command.make(
   Command.withDescription("Check the current evaluation status for a lab task run."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs status 109348 3487324 --sec-key ypzno7qmxwjt",
+      command: "openedu assignments labs status 109348 3487324 --sec-key ypzno7qmxwjt",
       description: "Check run status with a sec-key",
     },
     {
-      command: "open-educoder assignments labs status 109348 3487324 --sec-key ypzno7qmxwjt --json",
+      command: "openedu assignments labs status 109348 3487324 --sec-key ypzno7qmxwjt --json",
       description: "Print evaluation status as JSON",
     },
   ]),

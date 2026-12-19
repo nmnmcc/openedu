@@ -56,11 +56,11 @@ export const Info = Command.make(
   Command.withDescription("Show one common assignment's instructions, attachments, and metadata."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common info 3487339",
+      command: "openedu assignments common info 3487339",
       description: "Inspect an assignment by assignment ID",
     },
     {
-      command: "open-educoder assignments common info 3487339 --json",
+      command: "openedu assignments common info 3487339 --json",
       description: "Print the raw detail response as JSON",
     },
   ]),
@@ -96,11 +96,11 @@ export const Work = Command.make(
   Command.withDescription("Show your submission/work status, score, and related state for one assignment."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common work 109348 3487339",
+      command: "openedu assignments common work 109348 3487339",
       description: "Inspect your current work status",
     },
     {
-      command: "open-educoder assignments common work 109348 3487339 --json",
+      command: "openedu assignments common work 109348 3487339 --json",
       description: "Print the work summary as JSON",
     },
   ]),
@@ -136,7 +136,7 @@ export const Draft = Command.make(
   Command.withDescription("Show the current draft context for a common assignment."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common draft 109348 3487339",
+      command: "openedu assignments common draft 109348 3487339",
       description: "Read your current draft snapshot",
     },
   ]),
@@ -176,11 +176,11 @@ export const Submit = Command.make(
   Command.withDescription("Upload attachment files and submit a common assignment."),
   Command.withExamples([
     {
-      command: 'open-educoder assignments common submit 109348 3487337 ./report.doc --description "见附件。"',
+      command: 'openedu assignments common submit 109348 3487337 ./report.doc --description "见附件。"',
       description: "Submit an assignment with one attachment",
     },
     {
-      command: 'open-educoder assignments common submit 109348 3487337 --description "已完成"',
+      command: 'openedu assignments common submit 109348 3487337 --description "已完成"',
       description: "Submit text without attachments",
     },
   ]),
@@ -212,7 +212,7 @@ export const UploadAttachments = Command.make(
   Command.withDescription("Upload attachment files and print attachment IDs without submitting homework."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common upload-attachments ./report.doc",
+      command: "openedu assignments common upload-attachments ./report.doc",
       description: "Upload one attachment without submitting",
     },
   ]),
@@ -252,7 +252,7 @@ export const Submission = Command.make(
   Command.withDescription("Show a submitted common-assignment work detail page."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common submission 109348 3487337 284733932",
+      command: "openedu assignments common submission 109348 3487337 284733932",
       description: "Read one submitted work detail",
     },
   ]),
@@ -290,7 +290,7 @@ export const SupplyAttachments = Command.make(
   Command.withDescription("Show revised/supply attachment state for one submitted work."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common supply-attachments 109348 3487337 284733932",
+      command: "openedu assignments common supply-attachments 109348 3487337 284733932",
       description: "Read supply attachment metadata",
     },
   ]),
@@ -333,7 +333,7 @@ export const WorkComments = Command.make(
   Command.withDescription("Show comment summary for one submitted common-assignment work."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common work-comments 109348 3487337 284733932",
+      command: "openedu assignments common work-comments 109348 3487337 284733932",
       description: "Read work comment state",
     },
   ]),
@@ -376,7 +376,7 @@ export const Members = Command.make(
   Command.withDescription("Search course members and show their submission status for one assignment."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common members 109348 3487339 --search keyword",
+      command: "openedu assignments common members 109348 3487339 --search keyword",
       description: "Search by student number or name",
     },
   ]),
@@ -417,7 +417,7 @@ export const Comments = Command.make(
   Command.withDescription("Show discussion comments for one common assignment."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common comments 109348 3487339",
+      command: "openedu assignments common comments 109348 3487339",
       description: "Read assignment comments",
     },
   ]),
@@ -453,7 +453,7 @@ export const Settings = Command.make(
   Command.withDescription("Show rules such as deadline, scoring, visibility, and submission constraints."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common settings 109348 3487339",
+      command: "openedu assignments common settings 109348 3487339",
       description: "Inspect assignment settings",
     },
   ]),
@@ -491,7 +491,7 @@ export const RedoLogs = Command.make(
   Command.withDescription("Show redo attempts and redo history for one common assignment."),
   Command.withExamples([
     {
-      command: "open-educoder assignments common redo-logs 3487339 --type 2",
+      command: "openedu assignments common redo-logs 3487339 --type 2",
       description: "Read redo attempts and history",
     },
   ]),

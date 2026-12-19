@@ -108,7 +108,7 @@ export type CourseFeatureShape = {
 };
 
 export class CourseFeature extends Context.Service<CourseFeature, CourseFeatureShape>()(
-  "open-educoder/services/features/CourseFeature",
+  "openedu/services/features/CourseFeature",
 ) {
   public static readonly layer = Layer.effect(
     CourseFeature,

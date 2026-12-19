@@ -1,12 +1,15 @@
 import { Console, Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
+import { AppContext } from "../services/context/index.js";
+import { ChaoxingFeature } from "../services/features/chaoxing.js";
 import {
   CourseFeature,
   CourseSortByChoices,
   CourseStatusChoices,
   SortDirectionChoices,
 } from "../services/features/course.js";
+import { renderChaoxingCourses } from "./chaoxing.js";
 import { record, renderFields, renderListedCount, renderTable } from "./shared/output.js";
 
 const PositiveInteger = (name: string) =>
@@ -153,6 +156,22 @@ const List = Command.make(
     ),
   },
   Effect.fn("course.list")(function* (input) {
+    const ctx = yield* AppContext;
+    if (ctx.provider === "chaoxing") {
+      const chaoxingFeature = yield* ChaoxingFeature;
+      const result = yield* chaoxingFeature.listCourses;
+
+      if (input.json) {
+        return yield* printJson(result.raw);
+      }
+
+      if (result.view.courses.length === 0) {
+        return yield* Console.log("No courses found.");
+      }
+
+      return yield* Console.log(renderChaoxingCourses(result.view));
+    }
+
     const courseFeature = yield* CourseFeature;
     const result = yield* courseFeature.list({
       status: input.status,
@@ -176,10 +195,10 @@ const List = Command.make(
 ).pipe(
   Command.withDescription("List courses visible to the selected account."),
   Command.withExamples([
-    { command: "open-educoder courses list", description: "List ongoing courses sorted by latest update" },
-    { command: "open-educoder courses list --status all --json", description: "List all courses in JSON format" },
+    { command: "openedu courses list", description: "List ongoing courses sorted by latest update" },
+    { command: "openedu courses list --status all --json", description: "List all courses in JSON format" },
     {
-      command: "open-educoder courses list --status end --sort-by created_at --sort-direction asc",
+      command: "openedu courses list --status end --sort-by created_at --sort-direction asc",
       description: "List ended courses by creation time",
     },
   ]),
@@ -209,10 +228,10 @@ const Info = Command.make(
   Command.withDescription("Show one course's title, teachers, counts, and visibility."),
   Command.withExamples([
     {
-      command: "open-educoder courses info MOAPGNLO",
+      command: "openedu courses info MOAPGNLO",
       description: "Open a course summary by course ID",
     },
-    { command: "open-educoder courses info MOAPGNLO --json", description: "Print the raw course metadata as JSON" },
+    { command: "openedu courses info MOAPGNLO --json", description: "Print the raw course metadata as JSON" },
   ]),
   Command.withAlias("i"),
 );
@@ -243,8 +262,8 @@ const Modules = Command.make(
 ).pipe(
   Command.withDescription("Show course modules and category IDs used to filter assignments."),
   Command.withExamples([
-    { command: "open-educoder courses modules MOAPGNLO", description: "List modules for a course" },
-    { command: "open-educoder courses modules MOAPGNLO --json", description: "Print raw module data as JSON" },
+    { command: "openedu courses modules MOAPGNLO", description: "List modules for a course" },
+    { command: "openedu courses modules MOAPGNLO --json", description: "Print raw module data as JSON" },
   ]),
   Command.withAlias("m"),
 );
@@ -252,13 +271,13 @@ const Modules = Command.make(
 export const Courses = Command.make("courses").pipe(
   Command.withDescription("Find course IDs, inspect course info, and list assignment categories."),
   Command.withExamples([
-    { command: "open-educoder courses list --status all", description: "List all courses for the current user" },
+    { command: "openedu courses list --status all", description: "List all courses for the current user" },
     {
-      command: "open-educoder courses info MOAPGNLO",
+      command: "openedu courses info MOAPGNLO",
       description: "View course metadata by course ID",
     },
     {
-      command: "open-educoder courses modules MOAPGNLO",
+      command: "openedu courses modules MOAPGNLO",
       description: "Show modules and categories for a course",
     },
   ]),

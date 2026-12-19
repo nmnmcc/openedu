@@ -39,7 +39,7 @@ export const Commit = Command.make(
   Command.withDescription("Create a repository commit from the current lab runtime files."),
   Command.withExamples([
     {
-      command: "open-educoder assignments labs commit 109348 3487324 --env-id 1128633",
+      command: "openedu assignments labs commit 109348 3487324 --env-id 1128633",
       description: "Create a commit point for the selected environment",
     },
   ]),
