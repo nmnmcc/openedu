@@ -1,7 +1,7 @@
 import { Console, Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/unstable/cli";
 
-import { AnswerInputError, ExamFeature } from "../services/features/exam.js";
+import { AnswerInputError, ExamFeature, ExamProgramLanguageChoices } from "../services/features/exam.js";
 import {
   array,
   formatValue,
@@ -18,6 +18,24 @@ const CourseId = Argument.string("course-id").pipe(
 );
 const ExamId = Argument.integer("exam-id").pipe(Argument.withDescription("Exam ID shown by `exams list`."));
 const QuestionId = Argument.integer("question-id").pipe(Argument.withDescription("Question ID shown by `exams show`."));
+const HackIdentifier = Argument.string("hack-identifier").pipe(
+  Argument.withDescription("Programming question hack identifier shown by `exams show`, such as 4vwot8ys."),
+);
+const OptionalWorkspace = Flag.string("workspace").pipe(
+  Flag.withDescription("Existing myproblem workspace identifier to reuse instead of starting a new one."),
+  Flag.withAlias("w"),
+  Flag.optional,
+);
+const ProgramLanguage = Flag.choice("language", ExamProgramLanguageChoices).pipe(
+  Flag.withDescription("Source language: C, C++, Java, or Python."),
+  Flag.withDefault("Python"),
+  Flag.withAlias("g"),
+);
+const ProgramCodeContent = Flag.string("content").pipe(
+  Flag.withDescription("Inline source code to upload."),
+  Flag.optional,
+);
+const ProgramCodeStdin = Flag.boolean("stdin").pipe(Flag.withDescription("Read source code from standard input."));
 const OptionalLogin = Flag.string("login").pipe(
   Flag.withDescription("Educoder login slug to use instead of the current user."),
   Flag.optional,
@@ -160,17 +178,20 @@ const textAnswerSummary = (answersValue: unknown, blankCountValue: unknown) => {
 
 const renderExamQuestions = (view: unknown) => {
   const questions = array(record(view)["questions"]).map((question) => record(question));
+  const hasHack = questions.some((question) => typeof question["hackIdentifier"] === "string");
+  const columns = [
+    { header: "NO", value: (row: Record<string, unknown>) => row["number"] },
+    { header: "QUESTION", value: (row: Record<string, unknown>) => row["id"] },
+    { header: "TYPE", value: (row: Record<string, unknown>) => row["type"] },
+    { header: "SCORE", value: (row: Record<string, unknown>) => row["score"] },
+    ...(hasHack ? [{ header: "HACK", value: (row: Record<string, unknown>) => row["hackIdentifier"] }] : []),
+    { header: "SELECTED", value: (row: Record<string, unknown>) => choiceSummary(row["choices"]) },
+    { header: "ANSWER", value: (row: Record<string, unknown>) => textAnswerSummary(row["answers"], row["blankCount"]) },
+    { header: "TITLE", value: (row: Record<string, unknown>) => row["title"] },
+  ];
   const lines = [
     "EXAM QUESTIONS",
-    renderTable(questions, [
-      { header: "NO", value: (row) => row["number"] },
-      { header: "QUESTION", value: (row) => row["id"] },
-      { header: "TYPE", value: (row) => row["type"] },
-      { header: "SCORE", value: (row) => row["score"] },
-      { header: "SELECTED", value: (row) => choiceSummary(row["choices"]) },
-      { header: "ANSWER", value: (row) => textAnswerSummary(row["answers"], row["blankCount"]) },
-      { header: "TITLE", value: (row) => row["title"] },
-    ]),
+    renderTable(questions, columns),
     "",
     renderListedCount(questions.length, "question"),
   ];
@@ -629,6 +650,177 @@ const Answer = Command.make("answer").pipe(
   Command.withSubcommands([Single, Multiple, Blanks, Text]),
 );
 
+const readProgramCode = Effect.fn("exam.program.readCode")(function* (input: {
+  readonly content: Option.Option<string>;
+  readonly stdin: boolean;
+}) {
+  if (Option.isSome(input.content) && input.stdin) {
+    return yield* new AnswerInputError({
+      message: "Use only one of --content or --stdin.",
+    });
+  }
+
+  if (Option.isSome(input.content)) {
+    return input.content.value;
+  }
+
+  if (input.stdin) {
+    return yield* readStdinText((message) => new AnswerInputError({ message: String(message) }));
+  }
+
+  return yield* new AnswerInputError({
+    message: "Provide source code with --content or --stdin.",
+  });
+});
+
+const ProgramInfo = Command.make(
+  "info",
+  {
+    examId: ExamId,
+    hackIdentifier: HackIdentifier,
+    workspace: OptionalWorkspace,
+    login: OptionalLogin,
+    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw exam programming problem detail as JSON.")),
+  },
+  Effect.fn("exam.program.info")(function* (input) {
+    const examFeature = yield* ExamFeature;
+    const result = yield* examFeature.getProgramInfo({
+      examId: input.examId,
+      hackIdentifier: input.hackIdentifier,
+      workspace: optionalValue(input.workspace),
+      login: optionalValue(input.login),
+    });
+
+    if (input.json) {
+      return yield* printJson(result.raw);
+    }
+
+    yield* Console.log(renderDetails("EXAM PROGRAM", result.view));
+  }),
+).pipe(
+  Command.withDescription("Show an exam programming question's statement, sample input, and starter/saved code."),
+  Command.withExamples([
+    {
+      command: "open-educoder exams program info 249118 4vwot8ys",
+      description: "Show statement and starter code for an exam programming question",
+    },
+  ]),
+  Command.withAlias("i"),
+);
+
+const ProgramDebug = Command.make(
+  "debug",
+  {
+    examId: ExamId,
+    questionId: QuestionId,
+    hackIdentifier: HackIdentifier,
+    input: Argument.string("input").pipe(Argument.withDescription("Standard input to feed the program.")),
+    workspace: OptionalWorkspace,
+    content: ProgramCodeContent,
+    stdin: ProgramCodeStdin,
+    language: ProgramLanguage,
+    login: OptionalLogin,
+    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw debug result as JSON.")),
+  },
+  Effect.fn("exam.program.debug")(function* (input) {
+    const code = yield* readProgramCode({
+      content: input.content,
+      stdin: input.stdin,
+    });
+    const examFeature = yield* ExamFeature;
+    const result = yield* examFeature.debugProgram({
+      examId: input.examId,
+      questionId: input.questionId,
+      hackIdentifier: input.hackIdentifier,
+      workspace: optionalValue(input.workspace),
+      code,
+      language: input.language,
+      input: input.input,
+      login: optionalValue(input.login),
+    });
+
+    if (input.json) {
+      return yield* printJson(result.raw);
+    }
+
+    yield* Console.log(renderDetails("EXAM PROGRAM DEBUG", result.view));
+  }),
+).pipe(
+  Command.withDescription("Save code and run a one-off debug evaluation for an exam programming question."),
+  Command.withExamples([
+    {
+      command:
+        'cat sol.py | open-educoder exams program debug 249118 16627414 4vwot8ys "2000" --stdin --language Python',
+      description: "Debug Python code against custom input",
+    },
+  ]),
+  Command.withAlias("D"),
+);
+
+const ProgramSubmit = Command.make(
+  "submit",
+  {
+    examId: ExamId,
+    questionId: QuestionId,
+    hackIdentifier: HackIdentifier,
+    workspace: OptionalWorkspace,
+    content: ProgramCodeContent,
+    stdin: ProgramCodeStdin,
+    language: ProgramLanguage,
+    login: OptionalLogin,
+    json: Flag.boolean("json").pipe(Flag.withDescription("Print the raw submit result as JSON.")),
+  },
+  Effect.fn("exam.program.submit")(function* (input) {
+    const code = yield* readProgramCode({
+      content: input.content,
+      stdin: input.stdin,
+    });
+    const examFeature = yield* ExamFeature;
+    const result = yield* examFeature.submitProgram({
+      examId: input.examId,
+      questionId: input.questionId,
+      hackIdentifier: input.hackIdentifier,
+      workspace: optionalValue(input.workspace),
+      code,
+      language: input.language,
+      login: optionalValue(input.login),
+    });
+
+    if (input.json) {
+      return yield* printJson(result.raw);
+    }
+
+    yield* Console.log(renderDetails("EXAM PROGRAM SUBMIT", result.view));
+  }),
+).pipe(
+  Command.withDescription(
+    "Save code, submit it for exam evaluation, poll the result, and record the evaluation on the exam.",
+  ),
+  Command.withExamples([
+    {
+      command: "cat sol.py | open-educoder exams program submit 249118 16627414 4vwot8ys --stdin --language Python",
+      description: "Submit Python code for an exam programming question",
+    },
+  ]),
+  Command.withAlias("U"),
+);
+
+const Program = Command.make("program").pipe(
+  Command.withDescription("Inspect, debug, and submit programming questions (question_type 6) inside an exam."),
+  Command.withExamples([
+    {
+      command: "open-educoder exams program info 249118 4vwot8ys",
+      description: "Inspect an exam programming question",
+    },
+    {
+      command: "cat sol.py | open-educoder exams program submit 249118 16627414 4vwot8ys --stdin --language Python",
+      description: "Submit code and save evaluation to the exam",
+    },
+  ]),
+  Command.withAlias("p"),
+  Command.withSubcommands([ProgramInfo, ProgramDebug, ProgramSubmit]),
+);
+
 export const Exams = Command.make("exams").pipe(
   Command.withDescription("List exams, start attempts, show questions, save answers, and submit."),
   Command.withExamples([
@@ -638,8 +830,12 @@ export const Exams = Command.make("exams").pipe(
       description: "Display exam questions and selected choices",
     },
     { command: "open-educoder exams answer single 12263457 35397429", description: "Save a single-choice answer" },
+    {
+      command: "cat sol.py | open-educoder exams program submit 249118 16627414 4vwot8ys --stdin --language Python",
+      description: "Submit a programming question inside an exam",
+    },
     { command: "open-educoder exams submit MOAPGNLO 198085", description: "Submit an exam attempt" },
   ]),
   Command.withAlias("e"),
-  Command.withSubcommands([List, Info, Start, Show, Submit, Answer]),
+  Command.withSubcommands([List, Info, Start, Show, Submit, Answer, Program]),
 );

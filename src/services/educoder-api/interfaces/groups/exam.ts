@@ -178,7 +178,13 @@ Sample: GET /api/exercises/198085/start.json
   "standard_answers": ["<StandardAnswer>"],
   "user_answer": ["<UserAnswer>"],
   "ques_status": 0,
-  "question_choices": ["<QuestionChoice>"]
+  "question_choices": ["<QuestionChoice>"],
+  "hack_identifier": "4vwot8ys",
+  "hack_id": 1671185,
+  "description": "<markdown statement>",
+  "languages": ["Python"],
+  "language": "python",
+  "allow_student_debug": true
 }
 */
 const ExerciseQuestion = Schema.Struct({
@@ -197,6 +203,12 @@ const ExerciseQuestion = Schema.Struct({
   user_answer: Schema.optionalKey(Schema.NullishOr(Schema.Array(UserAnswer))),
   ques_status: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
   question_choices: Schema.optionalKey(Schema.NullishOr(Schema.Array(QuestionChoice))),
+  hack_identifier: Schema.optionalKey(Schema.NullishOr(Schema.String)),
+  hack_id: Schema.optionalKey(Schema.NullishOr(Schema.Int)),
+  description: Schema.optionalKey(Schema.NullishOr(Schema.String)),
+  languages: Schema.optionalKey(Schema.NullishOr(Schema.Array(Schema.String))),
+  language: Schema.optionalKey(Schema.NullishOr(Schema.String)),
+  allow_student_debug: Schema.optionalKey(Schema.NullishOr(Schema.Boolean)),
 });
 /*
 Sample: GET /api/exercises/198085/start.json
@@ -419,4 +431,23 @@ export const Exam = HttpApiGroup.make("Exam")
       payload: AnswerPayload,
       success: AnswerResponse,
     }),
+  )
+  .add(
+    /*
+    Sample: GET /api/exercise_questions/16627414/exercise_answers/save_hack_evaluate.json?zzud=<login>
+    HTTP 204 No Content
+    */
+    HttpApiEndpoint.get(
+      "saveHackEvaluate",
+      "/api/exercise_questions/:questionId/exercise_answers/save_hack_evaluate.json",
+      {
+        params: {
+          questionId: IdFromString,
+        },
+        query: {
+          zzud: StringValue,
+        },
+        success: HttpApiSchema.NoContent,
+      },
+    ),
   );

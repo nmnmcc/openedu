@@ -196,18 +196,21 @@ VISUAL='code --wait' open-educoder assignments labs edit COURSE_ID ASSIGNMENT_ID
 
 ### Exams
 
-| Command                                                                 | Purpose                                                            |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `open-educoder exams list COURSE_ID`                                    | List exams in a course and show exam IDs.                          |
-| `open-educoder exams info COURSE_ID EXAM_ID`                            | Show current exam session state.                                   |
-| `open-educoder exams start COURSE_ID EXAM_ID`                           | Start or resume an exam attempt.                                   |
-| `open-educoder exams show COURSE_ID EXAM_ID`                            | Show question IDs, types, scores, choices, and current selections. |
-| `open-educoder exams show COURSE_ID EXAM_ID --with-choice-content`      | Include full choice text.                                          |
-| `open-educoder exams answer single QUESTION_ID CHOICE_ID`               | Save one single-choice answer.                                     |
-| `open-educoder exams answer multiple QUESTION_ID CHOICE_ID1,CHOICE_ID2` | Save one multiple-choice answer.                                   |
-| `open-educoder exams answer blanks QUESTION_ID ANSWER1 ANSWER2`         | Save ordered blank answers.                                        |
-| `open-educoder exams answer text QUESTION_ID "TEXT"`                    | Save one free-text answer.                                         |
-| `open-educoder exams submit COURSE_ID EXAM_ID`                          | Submit the current exam attempt with saved answers.                |
+| Command                                                                      | Purpose                                                            |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `open-educoder exams list COURSE_ID`                                         | List exams in a course and show exam IDs.                          |
+| `open-educoder exams info COURSE_ID EXAM_ID`                                 | Show current exam session state.                                   |
+| `open-educoder exams start COURSE_ID EXAM_ID`                                | Start or resume an exam attempt.                                   |
+| `open-educoder exams show COURSE_ID EXAM_ID`                                 | Show question IDs, types, scores, choices, and current selections. |
+| `open-educoder exams show COURSE_ID EXAM_ID --with-choice-content`           | Include full choice text.                                          |
+| `open-educoder exams answer single QUESTION_ID CHOICE_ID`                    | Save one single-choice answer.                                     |
+| `open-educoder exams answer multiple QUESTION_ID CHOICE_ID1,CHOICE_ID2`      | Save one multiple-choice answer.                                   |
+| `open-educoder exams answer blanks QUESTION_ID ANSWER1 ANSWER2`              | Save ordered blank answers.                                        |
+| `open-educoder exams answer text QUESTION_ID "TEXT"`                         | Save one free-text answer.                                         |
+| `open-educoder exams program info EXAM_ID HACK_IDENTIFIER`                   | Show an exam programming question statement and starter code.      |
+| `open-educoder exams program debug EXAM_ID QUESTION_ID HACK_ID "IN" --stdin` | Debug code against custom input for an exam programming question.  |
+| `open-educoder exams program submit EXAM_ID QUESTION_ID HACK_ID --stdin`     | Submit code, poll judge result, and record evaluation on the exam. |
+| `open-educoder exams submit COURSE_ID EXAM_ID`                               | Submit the current exam attempt with saved answers.                |
 
 ### Problems
 
@@ -253,7 +256,8 @@ courses: command c, list l, info i, modules m
 assignments: command a, list l, common c, labs b
 assignments common: list l, info i, work w, draft n, members u, comments q, settings g, redo-logs d
 assignments labs: list l, challenges k, task t, learning g, repository f, content c, passed a, edit D, save S, reset R, prune V, evaluate E, status s, logs o, commit C, pull P, remaining-time m, ssh r
-exams: command e, list l, info i, start S, show H, submit U, answer A, single S, multiple M, blanks B, text T
+exams: command e, list l, info i, start S, show H, submit U, answer A, single S, multiple M, blanks B, text T, program p
+exams program: info i, debug D, submit U
 problems: command p, list l, disciplines d, sources o, start S, info i, code c, debug D, submit U, records r
 ```
 
